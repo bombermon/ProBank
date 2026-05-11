@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_pill, badge_priority, badge_status %}
+{% block title %}{{ task.key }}{% endblock %}
+{% block content %}
+<section class="pb-panel overflow-hidden mb-6">
+  <div class="grid xl:grid-cols-[1.15fr,0.85fr] gap-0">
+    <div class="px-6 py-7 md:px-8 md:py-8">
+      <a href="{{ url_for('projects.detail', project_id=task.project_id, tab='schedule') }}" class="text-sm text-bank-600 hover:underline font-medium">Назад к {{ task.project.code }}</a>
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <span class="font-mono text-lg font-bold text-bank-700">{{ task.key }}</span>
+        {{ badge_status(task.status) }}
+        {{ badge_priority(task.priority) }}
+        {{ badge_pill('просрочено' if is_overdue else 'в норме', 'red' if is_overdue else 'emerald') }}
+      </div>
+      <h1 class="mt-3 text-3xl md:text-4xl font-bold tracking-tight text-slate-950">{{ task.title }}</h1>
+      <p class="mt-4 max-w-3xl text-base leading-7 text-slate-600">{{ task.description or "Описание задачи пока не заполнено." }}</p>
+      {% if task.parent_task %}
+        <p class="mt-3 text-sm text-slate-500">
+          Родительская задача:
+          <a href="{{ url_for('tasks.detail', task_id=task.parent_task.id) }}" class="font-mono text-bank-700 hover:underline">{{ task.parent_task.key }}</a>
+          - {{ task.parent_task.title }}
+        </p>
+      {% endif %}
+
+      <div class="mt-6 flex flex-wrap gap-3">
+        <a href="{{ url_for('tasks.edit', task_id=task.id) }}" class="pb-button-secondary">Редактировать</a>
+        {% if task.status not in ['review', 'done'] %}
+          <form method="post" action="{{ url_for('tasks.submit_validation', task_id=task.id) }}">
+            <button type="submit" class="pb-button-primary">Отправить на подтверждение</button>
+          </form>
+        {% else %}
+          <span class="pb-button-disabled">{% if task.status == 'review' %}На подтверждении{% else %}Подтверждено{% endif %}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="border-t xl:border-t-0 xl:border-l border-bank-100 bg-bank-50/65 px-6 py-7 md:px-8 md:py-8">
+      <div class="text-sm font-semibold text-bank-900">Контрольная точка</div>
+      <div class="mt-4 space-y-3">
+        {% for step in validation_steps %}
+          <div class="pb-validation-step is-{{ step.state }}">
+            <div class="pb-validation-step-title">{{ step.title }}</div>
+            <div class="mt-1 text-sm text-slate-600">{{ step.note }}</div>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="mt-5 rounded-[22px] border border-white/70 bg-white/90 px-4 py-4">
+        <div class="text-xs uppercase tracking-wide text-slate-500">Параметры</div>
+        <dl class="mt-3 space-y-2 text-sm">
+          <div class="flex justify-between gap-4"><dt class="text-slate-500">Исполнитель</dt><dd class="font-semibold text-right text-slate-950">{{ task.assignee.full_name if task.assignee else "Не назначен" }}</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-slate-500">Срок</dt><dd class="font-semibold text-right text-slate-950">{{ task.due_date or "-" }}</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-slate-500">Story points</dt><dd class="font-semibold text-right text-slate-950">{% if task.story_points is not none %}{{ task.story_points }}{% else %}-{% endif %}</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="grid xl:grid-cols-[1.05fr,0.95fr] gap-6">
+  <div class="space-y-6">
+    {% if subtasks %}
+      <section class="pb-panel overflow-hidden">
+        <div class="px-6 py-5 border-b border-slate-100">
+          <div class="text-sm font-semibold text-slate-950">Подзадачи</div>
+        </div>
+        <div class="divide-y divide-slate-100">
+          {% for st in subtasks %}
+            <a href="{{ url_for('tasks.detail', task_id=st.id) }}" class="block px-6 py-4 hover:bg-slate-50/90">
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-semibold text-bank-700">{{ st.key }}</span>
+                {{ badge_status(st.status) }}
+              </div>
+              <div class="mt-2 font-semibold text-slate-950">{{ st.title }}</div>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    <section class="pb-panel p-6">
+      <div class="text-sm font-semibold text-slate-950">Файлы контрольной точки</div>
+      <form method="post" action="{{ url_for('tasks.upload_document', task_id=task.id) }}" enctype="multipart/form-data" class="grid lg:grid-cols-[1fr,auto] gap-3 mt-4">
+        {{ upload_form.hidden_tag() }}
+        {{ upload_form.file(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+        {{ upload_form.submit(class_="rounded-[18px] bg-slate-950 hover:bg-slate-900 text-white font-semibold px-5 py-3 cursor-pointer") }}
+      </form>
+      <div class="mt-4 space-y-3">
+        {% for attachment in attachments %}
+          <a href="{{ url_for('main.download_document', document_id=attachment.id) }}" class="block rounded-[20px] border border-slate-200 bg-slate-50/80 px-4 py-3 hover:bg-slate-50">
+            <div class="font-semibold text-slate-950 text-sm">{{ attachment.original_name }}</div>
+            <div class="text-xs text-slate-500 mt-1">{{ attachment.uploaded_at.strftime('%d.%m.%Y %H:%M') }}</div>
+          </a>
+        {% else %}
+          <div class="pb-note-muted text-sm text-slate-600">Файлы по задаче пока не загружены.</div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="pb-panel p-6">
+      <div class="text-sm font-semibold text-slate-950 mb-2">AI: декомпозиция и создание подзадач</div>
+      <p class="text-xs text-slate-500 mb-4">Модель предложит подзадачи и исполнителей из команды. Вы можете отредактировать список перед созданием. <strong>1 СП = 1 р.д. = 8 ч.</strong></p>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" id="btn-ai-propose" class="rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium px-4 py-2.5 transition">
+          Запросить предложения AI
+        </button>
+        <button type="button" id="btn-ai-select-all" class="hidden rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium px-4 py-2.5 ai-proposals-toolbar">
+          Выделить все
+        </button>
+        <button type="button" id="btn-ai-select-none" class="hidden rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium px-4 py-2.5 ai-proposals-toolbar">
+          Снять выделение
+        </button>
+        <button type="button" id="btn-ai-create" class="hidden rounded-xl bg-bank-600 hover:bg-bank-700 text-white text-sm font-medium px-4 py-2.5 shadow-sm ai-proposals-toolbar">
+          Создать выбранные
+        </button>
+      </div>
+      <div id="ai-propose-status" class="mt-3 text-sm text-slate-600 hidden"></div>
+      <div id="ai-propose-note" class="mt-3 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 hidden ai-markdown"></div>
+      <div id="ai-proposals-wrap" class="mt-4 space-y-3 hidden"></div>
+      <div id="ai-create-result" class="mt-4 text-sm rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 px-3 py-2 hidden"></div>
+    </section>
+  </div>
+
+  <div class="space-y-6">
+    <section class="pb-panel p-6">
+      <div class="text-sm font-semibold text-slate-950">Комментарии</div>
+      <form method="post" action="{{ url_for('tasks.add_comment', task_id=task.id) }}" class="space-y-3 mt-4">
+        {{ comment_form.hidden_tag() }}
+        {{ comment_form.body(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm min-h-[120px]", placeholder="Комментарий по контрольной точке") }}
+        {{ comment_form.submit(class_="w-full rounded-[18px] bg-bank-700 hover:bg-bank-800 text-white font-semibold px-4 py-3 cursor-pointer") }}
+      </form>
+      <div class="mt-4 space-y-3">
+        {% for comment in comments %}
+          <div class="pb-note">
+            <div class="flex items-start justify-between gap-3">
+              <div class="font-semibold text-slate-950">{{ comment.author_name }}</div>
+              <div class="text-xs text-slate-500">{{ comment.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+            </div>
+            <div class="mt-2 text-sm leading-6 text-slate-600">{{ comment.body }}</div>
+          </div>
+        {% else %}
+          <div class="pb-note-muted text-sm text-slate-600">Комментариев по задаче пока нет.</div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="pb-panel p-6">
+      <div class="text-sm font-semibold text-slate-950">Параметры задачи</div>
+      <dl class="mt-4 space-y-3 text-sm">
+        <div class="flex justify-between gap-4"><dt class="text-slate-500">Тип</dt><dd class="font-medium text-right text-slate-950">{{ task.type_ }}</dd></div>
+        <div class="flex justify-between gap-4"><dt class="text-slate-500">Статус</dt><dd class="font-medium text-right text-slate-950">{{ task.status }}</dd></div>
+        <div class="flex justify-between gap-4"><dt class="text-slate-500">Приоритет</dt><dd class="font-medium text-right text-slate-950">{{ task.priority }}</dd></div>
+        <div class="flex justify-between gap-4"><dt class="text-slate-500">Начало</dt><dd class="font-medium text-right text-slate-950">{{ task.start_date or "-" }}</dd></div>
+        <div class="flex justify-between gap-4"><dt class="text-slate-500">Срок</dt><dd class="font-medium text-right text-slate-950">{{ task.due_date or "-" }}</dd></div>
+        <div class="flex justify-between gap-4"><dt class="text-slate-500">Оценка затрат</dt><dd class="font-medium text-right text-slate-950">{{ task.estimated_cost or "-" }}</dd></div>
+      </dl>
+    </section>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const TEAM_USERS = {{ team_users | tojson }};
+  const TASK_ID = {{ task.id }};
+  const PROJECT_ID = {{ task.project_id }};
+  const proposeUrl = {{ url_for('ai_api.ai_propose_structured_subtasks') | tojson }};
+  const createUrl = {{ url_for('ai_api.ai_create_selected_subtasks') | tojson }};
+
+  const priorities = [
+    { v: 'low', l: 'Низкий' },
+    { v: 'medium', l: 'Средний' },
+    { v: 'high', l: 'Высокий' },
+    { v: 'critical', l: 'Критический' }
+  ];
+
+  function esc(s) {
+    const d = document.createElement('div');
+    d.textContent = s == null ? '' : String(s);
+    return d.innerHTML;
+  }
+
+  function assigneeOptionsHtml(selectedId) {
+    let h = '<option value="">Не назначен</option>';
+    for (const u of TEAM_USERS) {
+      const sel = String(u.id) === String(selectedId) ? ' selected' : '';
+      h += '<option value="' + esc(u.id) + '"' + sel + '>' + esc(u.full_name) + ' - ' + esc(u.email) + '</option>';
+    }
+    return h;
+  }
+
+  function prioritySelectHtml(val) {
+    let h = '';
+    for (const p of priorities) {
+      h += '<option value="' + p.v + '"' + (p.v === val ? ' selected' : '') + '>' + esc(p.l) + '</option>';
+    }
+    return h;
+  }
+
+  function setToolbarVisible(show) {
+    document.querySelectorAll('.ai-proposals-toolbar').forEach(el => el.classList.toggle('hidden', !show));
+  }
+
+  function renderProposals(items) {
+    const wrap = document.getElementById('ai-proposals-wrap');
+    wrap.innerHTML = '';
+    if (!items || !items.length) {
+      wrap.classList.add('hidden');
+      setToolbarVisible(false);
+      return;
+    }
+    wrap.classList.remove('hidden');
+    setToolbarVisible(true);
+    items.forEach((it, idx) => {
+      const card = document.createElement('div');
+      card.className = 'rounded-xl border border-slate-200 bg-slate-50/80 p-4 space-y-3';
+      card.dataset.rowIndex = String(idx);
+      card.innerHTML =
+        '<div class="flex items-start gap-3">' +
+          '<input type="checkbox" class="ai-row-check mt-1 rounded border-slate-300" checked data-row="' + idx + '">' +
+          '<div class="flex-1 min-w-0 space-y-2">' +
+            '<label class="block text-xs font-medium text-slate-500">Заголовок</label>' +
+            '<input type="text" class="ai-title w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" data-row="' + idx + '" value="">' +
+            '<label class="block text-xs font-medium text-slate-500">Описание</label>' +
+            '<textarea class="ai-desc w-full rounded-lg border border-slate-200 px-3 py-2 text-sm min-h-[72px]" data-row="' + idx + '"></textarea>' +
+            '<div class="grid sm:grid-cols-2 gap-3">' +
+              '<div><label class="block text-xs font-medium text-slate-500 mb-1">Приоритет</label>' +
+              '<select class="ai-prio w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white" data-row="' + idx + '">' + prioritySelectHtml(it.priority || 'medium') + '</select></div>' +
+              '<div><label class="block text-xs font-medium text-slate-500 mb-1">Исполнитель</label>' +
+              '<select class="ai-asg w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white" data-row="' + idx + '">' + assigneeOptionsHtml(it.assignee_id) + '</select></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      card.querySelector('.ai-title').value = it.title || '';
+      card.querySelector('.ai-desc').value = it.description || '';
+      wrap.appendChild(card);
+    });
+  }
+
+  function collectSelectedItems() {
+    const wrap = document.getElementById('ai-proposals-wrap');
+    const items = [];
+    wrap.querySelectorAll('.ai-row-check:checked').forEach(ch => {
+      const idx = ch.getAttribute('data-row');
+      const title = wrap.querySelector('.ai-title[data-row="' + idx + '"]').value.trim();
+      if (!title) return;
+      const desc = wrap.querySelector('.ai-desc[data-row="' + idx + '"]').value.trim();
+      const priority = wrap.querySelector('.ai-prio[data-row="' + idx + '"]').value;
+      const asg = wrap.querySelector('.ai-asg[data-row="' + idx + '"]').value;
+      items.push({
+        title,
+        description: desc,
+        priority,
+        assignee_id: asg === '' ? null : parseInt(asg, 10)
+      });
+    });
+    return items;
+  }
+
+  const statusEl = document.getElementById('ai-propose-status');
+  const noteEl = document.getElementById('ai-propose-note');
+  const resultEl = document.getElementById('ai-create-result');
+
+  document.getElementById('btn-ai-propose')?.addEventListener('click', async () => {
+    resultEl.classList.add('hidden');
+    noteEl.classList.add('hidden');
+    statusEl.classList.remove('hidden');
+    statusEl.textContent = 'Запрос к AI...';
+    try {
+      const r = await fetch(proposeUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ task_id: TASK_ID })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.error) {
+        statusEl.textContent = j.error || 'Ошибка запроса';
+        document.getElementById('ai-proposals-wrap').classList.add('hidden');
+        setToolbarVisible(false);
+        return;
+      }
+      statusEl.textContent = j.items && j.items.length
+        ? 'Проверьте и отредактируйте строки, затем нажмите "Создать выбранные".'
+        : 'Модель не вернула подзадач.';
+      if (j.note || j.raw_preview) {
+        let md = j.note || '';
+        if (j.raw_preview) {
+          md += (md ? '\n\n' : '') + '### Фрагмент ответа модели\n\n```\n' + j.raw_preview + '\n```';
+        }
+        if (window.renderAiMarkdown) renderAiMarkdown(noteEl, md);
+        else noteEl.textContent = md;
+        noteEl.classList.remove('hidden');
+      } else {
+        noteEl.classList.add('hidden');
+      }
+      renderProposals(j.items || []);
+    } catch (e) {
+      statusEl.textContent = 'Ошибка сети: ' + e;
+    }
+  });
+
+  document.getElementById('btn-ai-select-all')?.addEventListener('click', () => {
+    document.querySelectorAll('.ai-row-check').forEach(c => { c.checked = true; });
+  });
+  document.getElementById('btn-ai-select-none')?.addEventListener('click', () => {
+    document.querySelectorAll('.ai-row-check').forEach(c => { c.checked = false; });
+  });
+
+  document.getElementById('btn-ai-create')?.addEventListener('click', async () => {
+    const items = collectSelectedItems();
+    if (!items.length) {
+      alert('Отметьте хотя бы одну задачу с непустым заголовком.');
+      return;
+    }
+    resultEl.classList.add('hidden');
+    try {
+      const r = await fetch(createUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          parent_task_id: TASK_ID,
+          project_id: PROJECT_ID,
+          items
+        })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || j.error) {
+        alert(j.error || 'Ошибка создания');
+        return;
+      }
+      const lines = (j.created || []).map(c => c.key + ': ' + c.title).join('\n');
+      resultEl.textContent = 'Создано задач: ' + (j.count || 0) + (lines ? '\n' + lines : '');
+      resultEl.classList.remove('hidden');
+      setTimeout(() => window.location.reload(), 1200);
+    } catch (e) {
+      alert('Ошибка сети: ' + e);
+    }
+  });
+})();
+</script>
+{% endblock %}

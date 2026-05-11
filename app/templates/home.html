@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_status %}
+{% block title %}Главная{% endblock %}
+{% block content %}
+{% set task_total = chart_data.task_status_values | sum %}
+{% set initiative_total = chart_data.initiative_status_values | sum %}
+{% set project_total = chart_data.project_status_values | sum %}
+
+<section class="pb-panel overflow-hidden mb-6">
+  <div class="grid xl:grid-cols-[1.35fr,0.8fr] gap-0">
+    <div class="px-6 py-7 md:px-8 md:py-9">
+      <h1 class="text-3xl md:text-4xl font-bold tracking-tight text-slate-950">ProBank</h1>
+      <p class="mt-4 max-w-3xl text-base leading-7 text-slate-600">
+        Внутренняя система управления проектами для банковской организации. ProBank объединяет инициативы, проекты, задачи, согласования и аналитические показатели в едином корпоративном интерфейсе.
+      </p>
+
+      <div class="mt-6 flex flex-wrap gap-3">
+        <a href="{{ url_for('main.portfolio') }}" class="pb-button-primary">Открыть мой портфель</a>
+        <a href="{{ url_for('main.analytics') }}" class="pb-button-secondary">Перейти к аналитике</a>
+      </div>
+    </div>
+
+    <div class="border-t xl:border-t-0 xl:border-l border-bank-100 bg-bank-50/65 px-6 py-7 md:px-8 md:py-9">
+      <div class="space-y-4">
+        <div class="pb-panel-soft px-4 py-4">
+          <div class="text-xs uppercase tracking-wide text-slate-500">Текущий пользователь</div>
+          <div class="mt-2 text-sm leading-6 text-slate-700">
+            {% if primary_user %}
+            Интерфейс открыт для профиля <span class="font-semibold text-slate-900">{{ primary_user.full_name }}</span>. Персональные разделы показывают связанные проекты, задачи и поручения.
+            {% else %}
+            Пользователь не выбран. Доступен обзорный режим без персонального среза.
+            {% endif %}
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-2xl border border-white/70 bg-white/90 px-4 py-4">
+            <div class="text-xs uppercase tracking-wide text-slate-500">Команда</div>
+            <div class="mt-2 text-2xl font-bold text-slate-950">{{ stats.team_size }}</div>
+          </div>
+          <div class="rounded-2xl border border-white/70 bg-white/90 px-4 py-4">
+            <div class="text-xs uppercase tracking-wide text-slate-500">Открытых задач</div>
+            <div class="mt-2 text-2xl font-bold text-slate-950">{{ stats.tasks_open }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="grid sm:grid-cols-2 xl:grid-cols-6 gap-4 mb-6">
+  <div class="pb-panel px-5 py-5">
+    <div class="text-xs uppercase tracking-wide text-slate-500">Инициативы</div>
+    <div class="mt-2 text-3xl font-bold text-slate-950">{{ stats.initiatives }}</div>
+  </div>
+  <div class="pb-panel px-5 py-5">
+    <div class="text-xs uppercase tracking-wide text-slate-500">Проекты</div>
+    <div class="mt-2 text-3xl font-bold text-slate-950">{{ stats.projects }}</div>
+  </div>
+  <div class="pb-panel px-5 py-5">
+    <div class="text-xs uppercase tracking-wide text-slate-500">Открытые задачи</div>
+    <div class="mt-2 text-3xl font-bold text-slate-950">{{ stats.tasks_open }}</div>
+  </div>
+  <div class="pb-panel px-5 py-5">
+    <div class="text-xs uppercase tracking-wide text-slate-500">Согласования</div>
+    <div class="mt-2 text-3xl font-bold text-slate-950">{{ stats.pending_approvals }}</div>
+  </div>
+  <div class="pb-panel px-5 py-5">
+    <div class="text-xs uppercase tracking-wide text-slate-500">Изменения</div>
+    <div class="mt-2 text-3xl font-bold text-slate-950">{{ stats.changes }}</div>
+  </div>
+  <div class="pb-panel px-5 py-5 bg-bank-900 text-white">
+    <div class="text-xs uppercase tracking-wide text-bank-100/75">Высокие риски</div>
+    <div class="mt-2 text-3xl font-bold">{{ stats.high_risks }}</div>
+  </div>
+</section>
+
+<section class="grid xl:grid-cols-[1.15fr,0.85fr] gap-6 mb-6">
+  <div class="pb-panel p-6 md:p-7">
+    <div class="flex items-center justify-between gap-4 mb-5">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-950">Основные разделы</h2>
+      </div>
+      <a href="{{ url_for('main.portfolio') }}" class="text-sm font-semibold text-bank-700">Открыть портфель</a>
+    </div>
+
+    <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+      <a href="{{ url_for('main.profile') }}" class="pb-quick-link">
+        <div class="text-sm font-semibold text-slate-950">Карточка сотрудника</div>
+        <p class="mt-2 text-sm leading-6 text-slate-600">Персональный профиль, контактные данные и служебные настройки.</p>
+      </a>
+      <a href="{{ url_for('main.portfolio') }}" class="pb-quick-link">
+        <div class="text-sm font-semibold text-slate-950">Мой портфель</div>
+        <p class="mt-2 text-sm leading-6 text-slate-600">Реестр инициатив и проектов с единым входом в рабочие карточки.</p>
+      </a>
+      <a href="{{ url_for('tasks.index') }}" class="pb-quick-link">
+        <div class="text-sm font-semibold text-slate-950">Мои задачи</div>
+        <p class="mt-2 text-sm leading-6 text-slate-600">Операционная очередь задач с переходом в детали и проектный контекст.</p>
+      </a>
+      <a href="{{ url_for('main.analytics') }}" class="pb-quick-link">
+        <div class="text-sm font-semibold text-slate-950">Аналитика</div>
+        <p class="mt-2 text-sm leading-6 text-slate-600">Сводные показатели по инициативам, проектам, рискам и согласованиям.</p>
+      </a>
+      <a href="{{ url_for('main.knowledge') }}" class="pb-quick-link">
+        <div class="text-sm font-semibold text-slate-950">База знаний</div>
+        <p class="mt-2 text-sm leading-6 text-slate-600">Раздел с инструкциями и справочными материалами. Пока в режиме заглушки.</p>
+      </a>
+      <div class="pb-quick-link">
+        <div class="text-sm font-semibold text-slate-950">Технические реестры</div>
+        <p class="mt-2 text-sm leading-6 text-slate-600">Инициативы, проекты, план, изменения и закрытие доступны через вторичный уровень навигации.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="pb-panel p-6 md:p-7">
+    <h2 class="text-2xl font-bold text-slate-950">Статусы и нагрузка</h2>
+
+    <div class="mt-6 space-y-6">
+      <div>
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <div class="text-sm font-semibold text-slate-950">Инициативы</div>
+          <div class="text-xs text-slate-500">{{ initiative_total }} всего</div>
+        </div>
+        <div class="space-y-3">
+          {% for idx in range(chart_data.initiative_status_labels|length) %}
+            {% set value = chart_data.initiative_status_values[idx] %}
+            {% if value %}
+              <div>
+                <div class="flex items-center justify-between gap-3 text-sm">
+                  <span class="text-slate-600">{{ chart_data.initiative_status_labels[idx] }}</span>
+                  <span class="font-semibold text-slate-950">{{ value }}</span>
+                </div>
+                <div class="pb-progress mt-2"><span style="width: {{ (value / initiative_total * 100) if initiative_total else 0 }}%"></span></div>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <div class="text-sm font-semibold text-slate-950">Проекты</div>
+          <div class="text-xs text-slate-500">{{ project_total }} всего</div>
+        </div>
+        <div class="space-y-3">
+          {% for idx in range(chart_data.project_status_labels|length) %}
+            {% set value = chart_data.project_status_values[idx] %}
+            {% if value %}
+              <div>
+                <div class="flex items-center justify-between gap-3 text-sm">
+                  <span class="text-slate-600">{{ chart_data.project_status_labels[idx] }}</span>
+                  <span class="font-semibold text-slate-950">{{ value }}</span>
+                </div>
+                <div class="pb-progress mt-2"><span style="width: {{ (value / project_total * 100) if project_total else 0 }}%"></span></div>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <div class="text-sm font-semibold text-slate-950">Задачи</div>
+          <div class="text-xs text-slate-500">{{ task_total }} всего</div>
+        </div>
+        <div class="space-y-3">
+          {% for idx in range(chart_data.task_status_labels|length) %}
+            {% set value = chart_data.task_status_values[idx] %}
+            {% if value %}
+              <div>
+                <div class="flex items-center justify-between gap-3 text-sm">
+                  <span class="text-slate-600">{{ chart_data.task_status_labels[idx] }}</span>
+                  <span class="font-semibold text-slate-950">{{ value }}</span>
+                </div>
+                <div class="pb-progress mt-2"><span style="width: {{ (value / task_total * 100) if task_total else 0 }}%"></span></div>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="grid xl:grid-cols-3 gap-6">
+  <div class="pb-panel overflow-hidden">
+    <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between gap-4">
+      <div>
+        <div class="text-sm font-semibold text-slate-950">Инициативы в фокусе</div>
+        <div class="mt-1 text-sm text-slate-500">Последние обновления по портфелю</div>
+      </div>
+      <a href="{{ url_for('main.portfolio', view='initiatives') }}" class="text-sm font-semibold text-bank-700">Все инициативы</a>
+    </div>
+    <div class="divide-y divide-slate-100">
+      {% for initiative in initiatives %}
+        <a href="{{ url_for('initiatives.detail', initiative_id=initiative.id) }}" class="block px-6 py-4 hover:bg-slate-50/90">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-mono text-xs font-semibold text-bank-700">{{ initiative.code }}</div>
+              <div class="mt-1 font-semibold text-slate-950">{{ initiative.name }}</div>
+              <div class="mt-2 text-sm text-slate-500">{{ initiative.business_owner or 'Заказчик будет уточнен' }}</div>
+            </div>
+            {{ badge_status(initiative.status) }}
+          </div>
+        </a>
+      {% else %}
+        <div class="px-6 py-6">
+          <div class="pb-empty-state">В портфеле пока нет инициатив.</div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="pb-panel overflow-hidden">
+    <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between gap-4">
+      <div>
+        <div class="text-sm font-semibold text-slate-950">Проекты в работе</div>
+        <div class="mt-1 text-sm text-slate-500">Ключевые карточки проектного контура</div>
+      </div>
+      <a href="{{ url_for('main.portfolio', view='projects') }}" class="text-sm font-semibold text-bank-700">Все проекты</a>
+    </div>
+    <div class="divide-y divide-slate-100">
+      {% for project in projects %}
+        <a href="{{ url_for('projects.detail', project_id=project.id) }}" class="block px-6 py-4 hover:bg-slate-50/90">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-mono text-xs font-semibold text-bank-700">{{ project.code }}</div>
+              <div class="mt-1 font-semibold text-slate-950">{{ project.name }}</div>
+              <div class="mt-2 text-sm text-slate-500">
+                {% if project.initiative %}
+                Основание: {{ project.initiative.code }}
+                {% else %}
+                Инициатива-основание не указана
+                {% endif %}
+              </div>
+            </div>
+            {{ badge_status(project.status) }}
+          </div>
+        </a>
+      {% else %}
+        <div class="px-6 py-6">
+          <div class="pb-empty-state">Проекты пока не заведены.</div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="space-y-6">
+    <div class="pb-panel p-6">
+      <div class="text-sm font-semibold text-slate-950">Операционные сигналы</div>
+      <div class="mt-4 space-y-3">
+        <a href="{{ url_for('main.approvals') }}" class="pb-quick-link">
+          <div class="flex items-center justify-between gap-3">
+            <span class="font-semibold text-slate-950">Согласования в работе</span>
+            <span class="text-lg font-bold text-bank-800">{{ stats.pending_approvals }}</span>
+          </div>
+        </a>
+        <a href="{{ url_for('changes.list_changes') }}" class="pb-quick-link">
+          <div class="flex items-center justify-between gap-3">
+            <span class="font-semibold text-slate-950">Запросы на изменение</span>
+            <span class="text-lg font-bold text-bank-800">{{ stats.changes }}</span>
+          </div>
+        </a>
+        <a href="{{ url_for('closures.list_closures') }}" class="pb-quick-link">
+          <div class="flex items-center justify-between gap-3">
+            <span class="font-semibold text-slate-950">Карточки закрытия</span>
+            <span class="text-lg font-bold text-bank-800">{{ stats.closures }}</span>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <div class="pb-panel p-6">
+      <div class="text-sm font-semibold text-slate-950">Риски и последние действия</div>
+      <div class="mt-4 space-y-3">
+        {% for risk in high_risks[:3] %}
+          <a href="{{ url_for('projects.detail', project_id=risk.project_id) }}" class="block rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-3 hover:bg-slate-50">
+            <div class="font-semibold text-slate-950">{{ risk.title }}</div>
+            <div class="mt-1 text-xs text-slate-500">{{ risk.project.code }} / {{ risk.owner_name or 'Владелец уточняется' }}</div>
+          </a>
+        {% else %}
+          <div class="pb-empty-state">Высоких рисков в текущей выборке нет.</div>
+        {% endfor %}
+        {% if recent_audit %}
+          <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3">
+            <div class="text-xs uppercase tracking-wide text-slate-500">Последнее действие</div>
+            <div class="mt-2 font-semibold text-slate-950">{{ recent_audit[0].action }}</div>
+            <div class="mt-1 text-xs text-slate-500">{{ recent_audit[0].created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

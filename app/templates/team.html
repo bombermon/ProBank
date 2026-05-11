@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_role %}
+{% block title %}Администрирование{% endblock %}
+{% block content %}
+<div class="mb-8">
+  <h1 class="text-3xl font-bold text-slate-900">Администрирование</h1>
+  <p class="text-slate-600 mt-2 max-w-3xl">Ролевая модель позволяет разграничить управленческие функции: руководитель проекта, ИТ-менеджер, финансовый департамент, бизнес, администратор и участники проекта.</p>
+</div>
+
+<div class="grid xl:grid-cols-3 gap-6">
+  <section class="rounded-3xl bg-white border border-slate-200 shadow-soft p-6">
+    <h2 class="font-semibold text-slate-900 mb-4">Добавить участника</h2>
+    <form method="post" class="space-y-4">
+      {{ form.hidden_tag() }}
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.full_name.label.text }}</label>
+        {{ form.full_name(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm") }}
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.email.label.text }}</label>
+        {{ form.email(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm") }}
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.role.label.text }}</label>
+        {{ form.role(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm bg-white") }}
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.employee_number.label.text }}</label>
+          {{ form.employee_number(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm") }}
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.position.label.text }}</label>
+          {{ form.position(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm") }}
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.department.label.text }}</label>
+        {{ form.department(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm") }}
+      </div>
+      {{ form.submit(class_="w-full rounded-2xl bg-bank-600 hover:bg-bank-700 text-white font-medium px-4 py-3 cursor-pointer") }}
+    </form>
+  </section>
+
+  <section class="rounded-3xl bg-white border border-slate-200 shadow-soft p-6">
+    <h2 class="font-semibold text-slate-900 mb-4">Распределение ролей</h2>
+    <div class="space-y-3">
+      {% for role, count in role_counts.items() %}
+      <div class="rounded-2xl bg-slate-50 px-4 py-3 flex items-center justify-between">
+        <div class="font-medium text-slate-900">{{ role }}</div>
+        <div class="text-lg font-bold text-bank-700">{{ count }}</div>
+      </div>
+      {% else %}
+      <div class="text-sm text-slate-500">Роли пока не распределены.</div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="rounded-3xl bg-white border border-slate-200 shadow-soft p-6">
+    <h2 class="font-semibold text-slate-900 mb-4">Последние действия</h2>
+    <div class="space-y-2">
+      {% for entry in recent_audit %}
+      <div class="rounded-2xl bg-slate-50 px-4 py-3">
+        <div class="text-sm font-medium text-slate-900">{{ entry.action }}</div>
+        <div class="text-xs text-slate-500 mt-1">{{ entry.entity_type }} #{{ entry.entity_id }} / {{ entry.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+      </div>
+      {% else %}
+      <div class="text-sm text-slate-500">Журнал действий пока пуст.</div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<div class="rounded-3xl bg-white border border-slate-200 shadow-soft overflow-hidden mt-6">
+  <div class="px-6 py-4 border-b border-slate-100">
+    <h2 class="font-semibold text-slate-900">Команда</h2>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="bg-slate-50 text-slate-500 text-left">
+        <tr>
+          <th class="px-6 py-3 font-medium">ФИО</th>
+          <th class="px-6 py-3 font-medium">Табельный</th>
+          <th class="px-6 py-3 font-medium">Email</th>
+          <th class="px-6 py-3 font-medium">Подразделение</th>
+          <th class="px-6 py-3 font-medium">Роль</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for user in users %}
+        <tr class="hover:bg-slate-50">
+          <td class="px-6 py-3 font-medium text-slate-900">{{ user.full_name }}</td>
+          <td class="px-6 py-3 text-slate-600">{{ user.employee_number or '-' }}</td>
+          <td class="px-6 py-3 text-slate-600">{{ user.email }}</td>
+          <td class="px-6 py-3 text-slate-600">{{ user.department or '-' }}</td>
+          <td class="px-6 py-3">{{ badge_role(user.role) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="px-6 py-12 text-center text-slate-500">Команда пока не сформирована.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

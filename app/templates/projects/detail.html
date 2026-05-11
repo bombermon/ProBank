@@ -1,0 +1,759 @@
+{% extends "base.html" %}
+{% from "_macros.html" import assistant_entry_card, badge_pill, badge_priority, badge_status, committee_assignment_card, document_record_card, remark_card, remark_form_panel %}
+{% block title %}{{ project.code }}{% endblock %}
+{% block content %}
+<section class="pb-panel overflow-hidden mb-5">
+  <div class="grid xl:grid-cols-[1.18fr,0.82fr] gap-0">
+    <div class="px-5 py-5 md:px-7 md:py-6">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="font-mono font-semibold uppercase tracking-wide text-bank-700">{{ project.code }}</span>
+        {% if project.initiative %}
+          <a href="{{ url_for('initiatives.detail', initiative_id=project.initiative.id) }}" class="inline-flex items-center rounded-full border border-bank-200 bg-bank-50 px-3 py-1 font-semibold text-bank-700">
+            {{ project.initiative.code }}
+          </a>
+        {% endif %}
+      </div>
+
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <h1 class="text-3xl md:text-4xl font-bold tracking-tight text-slate-950">{{ project.name }}</h1>
+        {{ badge_pill(lifecycle.label, lifecycle.tone) }}
+        {{ badge_status(project.status) }}
+      </div>
+
+      <p class="mt-3 max-w-3xl text-sm leading-6 text-slate-600">
+        {{ project.description or "Описание проекта пока не заполнено." }}
+      </p>
+
+      <div class="mt-5 flex flex-wrap gap-2">
+        <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700">
+          Риск: {{ project.risk_level }}
+        </span>
+        {% if lifecycle.label == 'На изменении' %}
+          {{ badge_pill('есть активные изменения', 'amber') }}
+        {% endif %}
+      </div>
+
+      <div class="mt-5 flex flex-wrap gap-3">
+        <a href="{{ url_for('tasks.new', project_id=project.id) }}" class="pb-button-primary">Новая задача</a>
+        <a href="{{ url_for('changes.new', project_id=project.id) }}" class="pb-button-secondary">Новое изменение</a>
+        <a href="{{ url_for('closures.upsert', project_id=project.id) }}" class="pb-button-secondary">Закрытие проекта</a>
+        <details class="pb-toolbar-menu">
+          <summary class="pb-menu-trigger">⋯</summary>
+          <div class="pb-toolbar-menu-panel">
+            <a href="{{ url_for('projects.edit', project_id=project.id) }}" class="pb-toolbar-menu-link">Изменить проект</a>
+            <a href="{{ url_for('projects.download_passport', project_id=project.id) }}" class="pb-toolbar-menu-link">Скачать паспорт</a>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="border-t xl:border-t-0 xl:border-l border-bank-100 bg-bank-50/65 px-5 py-5 md:px-7 md:py-6">
+      <div class="text-sm font-semibold text-bank-900">Оперативная сводка</div>
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <div class="rounded-2xl border border-white/70 bg-white/90 px-4 py-4">
+          <div class="text-xs uppercase tracking-wide text-slate-500">Бюджет</div>
+          <div class="mt-2 text-lg font-bold text-slate-950">{{ project.budget_amount }}</div>
+          <div class="text-sm text-slate-500">{{ project.currency }}</div>
+        </div>
+        <div class="rounded-2xl border border-white/70 bg-white/90 px-4 py-4">
+          <div class="text-xs uppercase tracking-wide text-slate-500">Задачи</div>
+          <div class="mt-2 text-lg font-bold text-slate-950">{{ tasks|length }}</div>
+          <div class="text-sm text-slate-500">выходов: {{ output_items|length }}</div>
+        </div>
+      </div>
+
+      {% set assistant_status_note = 'Локальный AI-контур: ' ~ ai_meta.message %}
+      {% if ai_meta.available and ai_meta.model %}
+        {% set assistant_status_note = assistant_status_note ~ ' (' ~ ai_meta.model ~ ')' %}
+      {% endif %}
+      <div class="mt-4">
+        {{ assistant_entry_card(
+          'Управленческий помощник по проекту',
+          'Готовит сводку по проекту, раскладывает замечания по темам и сравнивает версии без изменения карточки проекта.',
+          ['Сводка по проекту', 'Структурирование замечаний', 'Сравнение версий'],
+          'Открыть ассистента',
+          'project_summary',
+          assistant_status_note
+        ) }}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pb-panel p-3 mb-5 pb-sticky-tabs">
+  <div class="pb-tabbar">
+    <a href="{{ url_for('projects.detail', project_id=project.id, tab='about', section=active_section if active_tab == 'about' else 'summary') }}" class="pb-tab-link {% if active_tab == 'about' %}is-active{% endif %}">О проекте</a>
+    <a href="{{ url_for('projects.detail', project_id=project.id, tab='schedule') }}" class="pb-tab-link {% if active_tab == 'schedule' %}is-active{% endif %}">Календарный план</a>
+    <a href="{{ url_for('projects.detail', project_id=project.id, tab='resources', resource_unit=resource_unit) }}" class="pb-tab-link {% if active_tab == 'resources' %}is-active{% endif %}">Ресурсы</a>
+    <a href="{{ url_for('projects.detail', project_id=project.id, tab='risks') }}" class="pb-tab-link {% if active_tab == 'risks' %}is-active{% endif %}">Риски</a>
+    <a href="{{ url_for('projects.detail', project_id=project.id, tab='finance') }}" class="pb-tab-link {% if active_tab == 'finance' %}is-active{% endif %}">Финансы</a>
+    <a href="{{ url_for('projects.detail', project_id=project.id, tab='documents') }}" class="pb-tab-link {% if active_tab == 'documents' %}is-active{% endif %}">Документы</a>
+    <a href="{{ url_for('projects.detail', project_id=project.id, tab='assignments', assignment_status=assignment_status) }}" class="pb-tab-link {% if active_tab == 'assignments' %}is-active{% endif %}">Поручения</a>
+    <a href="{{ url_for('projects.detail', project_id=project.id, tab='remarks') }}" class="pb-tab-link {% if active_tab == 'remarks' %}is-active{% endif %}">Замечания</a>
+    <a href="{{ url_for('projects.detail', project_id=project.id, tab='files') }}" class="pb-tab-link {% if active_tab == 'files' %}is-active{% endif %}">Файлы</a>
+    <a href="{{ url_for('projects.detail', project_id=project.id, tab='history') }}" class="pb-tab-link {% if active_tab == 'history' %}is-active{% endif %}">История изменений</a>
+  </div>
+</section>
+
+{% if active_tab == 'about' %}
+  <section class="pb-detail-grid">
+    <aside class="pb-panel p-4 md:p-5">
+      <div class="text-sm font-semibold text-slate-950 mb-3">Разделы</div>
+      <div class="pb-side-nav">
+        <a href="{{ url_for('projects.detail', project_id=project.id, tab='about', section='summary') }}" class="pb-side-link {% if active_section == 'summary' %}is-active{% endif %}">Основные сведения</a>
+        <a href="{{ url_for('projects.detail', project_id=project.id, tab='about', section='links') }}" class="pb-side-link {% if active_section == 'links' %}is-active{% endif %}">Связи проекта</a>
+        <a href="{{ url_for('projects.detail', project_id=project.id, tab='about', section='roles') }}" class="pb-side-link {% if active_section == 'roles' %}is-active{% endif %}">Роли</a>
+        <a href="{{ url_for('projects.detail', project_id=project.id, tab='about', section='systems') }}" class="pb-side-link {% if active_section == 'systems' %}is-active{% endif %}">ИС в периметре проекта</a>
+        <a href="{{ url_for('projects.detail', project_id=project.id, tab='about', section='infrastructure') }}" class="pb-side-link {% if active_section == 'infrastructure' %}is-active{% endif %}">ИТ-инфраструктура</a>
+        <a href="{{ url_for('projects.detail', project_id=project.id, tab='about', section='procurement') }}" class="pb-side-link {% if active_section == 'procurement' %}is-active{% endif %}">Закупки</a>
+      </div>
+    </aside>
+
+    <section class="space-y-6">
+      <div class="pb-panel p-6 md:p-7">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <div class="pb-kicker">Паспорт проекта</div>
+            <h2 class="mt-2 text-2xl font-bold text-slate-950">
+              {% if active_section == 'summary' %}Основные сведения{% elif active_section == 'links' %}Связи проекта{% elif active_section == 'roles' %}Роли{% elif active_section == 'systems' %}ИС в периметре проекта{% elif active_section == 'infrastructure' %}ИТ-инфраструктура{% else %}Закупки{% endif %}
+            </h2>
+          </div>
+          <a href="{{ url_for('projects.edit', project_id=project.id) }}" class="pb-button-secondary">Изменить проект</a>
+        </div>
+
+        {% if active_section == 'summary' %}
+          <div class="mt-6 grid xl:grid-cols-2 gap-4 text-sm">
+            <div class="pb-note">
+              <div class="text-xs uppercase tracking-wide text-slate-500">Наименование</div>
+              <div class="mt-2 text-lg font-semibold text-slate-950">{{ project.name }}</div>
+            </div>
+            <div class="pb-note">
+              <div class="text-xs uppercase tracking-wide text-slate-500">Код проекта</div>
+              <div class="mt-2 text-lg font-semibold text-slate-950">{{ project.code }}</div>
+            </div>
+            <div class="pb-note">
+              <div class="text-xs uppercase tracking-wide text-slate-500">Период</div>
+              <div class="mt-2 text-lg font-semibold text-slate-950">{{ project.start_date or "-" }} -> {{ project.end_date or "-" }}</div>
+            </div>
+            <div class="pb-note">
+              <div class="text-xs uppercase tracking-wide text-slate-500">Бюджет</div>
+              <div class="mt-2 text-lg font-semibold text-slate-950">{{ project.budget_amount }} {{ project.currency }}</div>
+            </div>
+            <div class="pb-note">
+              <div class="text-xs uppercase tracking-wide text-slate-500">Подразделение</div>
+              <div class="mt-2 text-lg font-semibold text-slate-950">{{ project.department or "Будет указано позже" }}</div>
+            </div>
+            <div class="pb-note">
+              <div class="text-xs uppercase tracking-wide text-slate-500">ЦФО</div>
+              <div class="mt-2 text-lg font-semibold text-slate-950">{{ project.cost_center or "Будет указано позже" }}</div>
+            </div>
+            <div class="xl:col-span-2 pb-note">
+              <div class="text-xs uppercase tracking-wide text-slate-500">Ожидаемый эффект</div>
+              <div class="mt-2 text-sm leading-7 text-slate-600">{{ project.expected_effect or "Эффект будет уточнен по мере проработки." }}</div>
+            </div>
+            <div class="xl:col-span-2 pb-note">
+              <div class="text-xs uppercase tracking-wide text-slate-500">Состав работ</div>
+              <div class="mt-2 text-sm leading-7 text-slate-600">{{ project.scope_summary or "Состав работ будет детализирован на следующих этапах." }}</div>
+            </div>
+          </div>
+
+          <div class="mt-6 pb-panel-soft p-5">
+            <div class="text-sm font-semibold text-slate-950 mb-4">Внутренние согласования</div>
+            <div class="grid xl:grid-cols-3 gap-4">
+              {% for key, title in [('finance', 'Финансовый департамент'), ('business', 'Бизнес'), ('project_office', 'Проектный офис')] %}
+                {% set approval = approvals[key] %}
+                {% set form = approval_forms[key] %}
+                <div class="rounded-[22px] border border-slate-200 bg-white px-4 py-4">
+                  <div class="flex items-center justify-between gap-3 mb-3">
+                    <div class="font-semibold text-slate-950">{{ title }}</div>
+                    {{ badge_status(approval.status) }}
+                  </div>
+                  <form method="post" action="{{ url_for('projects.update_approval', project_id=project.id, approval_type=key) }}" class="space-y-3">
+                    {{ form.hidden_tag() }}
+                    {{ form.approval_type(class_="hidden") }}
+                    {{ form.status(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+                    {{ form.reviewer_name(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm", placeholder=form.reviewer_name.label.text) }}
+                    {{ form.comment(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm min-h-[88px]", placeholder=form.comment.label.text) }}
+                    {{ form.submit(class_="w-full rounded-[18px] bg-slate-950 hover:bg-slate-900 text-white font-semibold px-4 py-3 cursor-pointer") }}
+                  </form>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        {% elif active_section == 'links' %}
+          <div class="mt-6 grid xl:grid-cols-2 gap-4">
+            <div class="pb-note">
+              <div class="text-xs uppercase tracking-wide text-slate-500">Связанный проект</div>
+              <div class="mt-2 text-base font-semibold text-slate-950">Связь будет доступна после внедрения каталога межпроектных зависимостей</div>
+              <div class="mt-2 text-sm text-slate-500">Безопасная UI-заглушка для будущей структуры программы проектов.</div>
+            </div>
+            <div class="pb-note">
+              <div class="text-xs uppercase tracking-wide text-slate-500">Программа проектов</div>
+              <div class="mt-2 text-base font-semibold text-slate-950">Привязка к программе пока не задана</div>
+              <div class="mt-2 text-sm text-slate-500">Блок готов под интеграцию с программным уровнем управления.</div>
+            </div>
+          </div>
+        {% elif active_section == 'roles' %}
+          <div class="mt-6 grid xl:grid-cols-3 gap-4">
+            {% for role in project_roles %}
+              <div class="pb-note">
+                <div class="text-xs uppercase tracking-wide text-slate-500">{{ role.title }}</div>
+                <div class="mt-2 text-base font-semibold text-slate-950">{{ role.value }}</div>
+                {% if role.is_mock %}
+                  <div class="mt-2 text-xs text-slate-500">Безопасная временная заглушка до подключения оргструктуры.</div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% elif active_section == 'systems' %}
+          <div class="mt-6 grid xl:grid-cols-2 gap-4">
+            <div class="pb-note">
+              <div class="text-xs uppercase tracking-wide text-slate-500">ИС в периметре проекта</div>
+              <div class="mt-2 text-base font-semibold text-slate-950">Каталог ИС будет подключен отдельным backend-этапом</div>
+              <div class="mt-2 text-sm text-slate-500">В текущей версии блок демонстрирует будущую структуру паспорта проекта.</div>
+            </div>
+            <div class="pb-note">
+              <div class="text-xs uppercase tracking-wide text-slate-500">Интеграционные контуры</div>
+              <div class="mt-2 text-base font-semibold text-slate-950">Пока не заполнено</div>
+              <div class="mt-2 text-sm text-slate-500">Будет связано с архитектурным описанием и карточками систем.</div>
+            </div>
+          </div>
+        {% elif active_section == 'infrastructure' %}
+          <div class="mt-6 grid xl:grid-cols-2 gap-4">
+            <div class="pb-note">
+              <div class="text-xs uppercase tracking-wide text-slate-500">Площадки размещения</div>
+              <div class="mt-2 text-base font-semibold text-slate-950">Данные будут подтянуты из ИТ-контура инфраструктуры</div>
+              <div class="mt-2 text-sm text-slate-500">Безопасная заглушка под описание серверов, сегментов и сред.</div>
+            </div>
+            <div class="pb-note">
+              <div class="text-xs uppercase tracking-wide text-slate-500">Среды</div>
+              <div class="mt-2 text-base font-semibold text-slate-950">DEV / TEST / PROD</div>
+              <div class="mt-2 text-sm text-slate-500">Временное демонстрационное отображение до появления реальной модели.</div>
+            </div>
+          </div>
+        {% else %}
+          <div class="mt-6 grid xl:grid-cols-2 gap-4">
+            <div class="pb-note">
+              <div class="text-xs uppercase tracking-wide text-slate-500">Закупочный контур</div>
+              <div class="mt-2 text-base font-semibold text-slate-950">Потребность в закупках будет уточнена на следующем этапе</div>
+              <div class="mt-2 text-sm text-slate-500">Блок подготовлен под будущую интеграцию с закупочными процедурами.</div>
+            </div>
+            <div class="pb-note">
+              <div class="text-xs uppercase tracking-wide text-slate-500">Статус</div>
+              <div class="mt-2 text-base font-semibold text-slate-950">Требует проработки</div>
+              <div class="mt-2 text-sm text-slate-500">Безопасная UI-заглушка без изменения текущей бизнес-логики.</div>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+  </section>
+{% elif active_tab == 'schedule' %}
+  <section class="space-y-6">
+    <div class="pb-panel p-6 md:p-7">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="pb-kicker">Исполнение</div>
+          <h2 class="mt-2 text-2xl font-bold text-slate-950">Календарный план</h2>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <a href="{{ url_for('gantt.index') }}?project={{ project.id }}" class="pb-button-secondary">Гант</a>
+          <a href="{{ url_for('tasks.new', project_id=project.id) }}" class="pb-button-primary">Новая задача</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="pb-panel overflow-hidden">
+      <div class="px-6 py-5 border-b border-slate-100">
+        <div class="text-sm font-semibold text-slate-950">Бэклог проекта</div>
+      </div>
+      <div class="overflow-x-auto pb-table-shell">
+        <table class="pb-table-probank">
+          <thead>
+            <tr>
+              <th>Задача</th>
+              <th>Основная веха</th>
+              <th>Срок</th>
+              <th>Ответственный</th>
+              <th>Статус</th>
+              <th>Индикатор</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in task_rows %}
+              <tr>
+                <td>
+                  <a href="{{ url_for('tasks.detail', task_id=row.task.id) }}" class="font-semibold text-bank-700">{{ row.task.key }}</a>
+                  <div class="mt-1 text-sm text-slate-700">{{ row.task.title }}</div>
+                </td>
+                <td>{{ row.milestone }}</td>
+                <td>{{ row.task.due_date or "-" }}</td>
+                <td>{{ row.task.assignee.full_name if row.task.assignee else "Не назначен" }}</td>
+                <td>{{ badge_pill(row.status_label, 'bank' if row.status_label == 'На валидации' else ('emerald' if row.status_label == 'Подтверждено' else 'slate')) }}</td>
+                <td>{{ badge_pill(row.health_label, row.health_tone) }}</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="6">
+                  <div class="pb-empty-state">В проекте пока нет задач. Можно добавить их из карточки проекта или с диаграммы Ганта.</div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+{% elif active_tab == 'resources' %}
+  <section class="space-y-6">
+    <div class="pb-panel p-6 md:p-7">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="pb-kicker">Ресурсный контур</div>
+          <h2 class="mt-2 text-2xl font-bold text-slate-950">Ресурсы проекта</h2>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <a href="{{ url_for('projects.detail', project_id=project.id, tab='resources', resource_unit='workdays') }}" class="pb-segment {% if resource_unit == 'workdays' %}is-active{% endif %}">человеко-дни</a>
+          <a href="{{ url_for('projects.detail', project_id=project.id, tab='resources', resource_unit='money') }}" class="pb-segment {% if resource_unit == 'money' %}is-active{% endif %}">деньги</a>
+        </div>
+      </div>
+      <div class="mt-5 pb-note-muted text-sm text-slate-600">
+        Раздел подготовлен с временными агрегатами. После отдельного backend-этапа сюда можно подключить фактический контур ресурсного планирования.
+      </div>
+    </div>
+
+    <div class="pb-panel overflow-hidden">
+      <div class="px-6 py-5 border-b border-slate-100">
+        <div class="text-sm font-semibold text-slate-950">Ресурсы по годам и командам</div>
+      </div>
+      <div class="overflow-x-auto pb-table-shell">
+        <table class="pb-table-probank">
+          <thead>
+            <tr>
+              <th>Команда</th>
+              {% for year in project_resources.years %}
+                <th>{{ year }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for team in project_resources.teams %}
+              <tr>
+                <th>{{ team.label }}</th>
+                {% for idx in range(project_resources.years|length) %}
+                  <td>
+                    {% if resource_unit == 'workdays' %}
+                      {{ team.workdays[idx] }} чел.-дн.
+                    {% else %}
+                      {{ "%.2f"|format(team.money[idx]) }} {{ project.currency }}
+                    {% endif %}
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+{% elif active_tab == 'risks' %}
+  <section class="space-y-6">
+    <div class="pb-panel p-6 md:p-7">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="pb-kicker">Риск-контур</div>
+          <h2 class="mt-2 text-2xl font-bold text-slate-950">Риски проекта</h2>
+        </div>
+        <a href="{{ url_for('projects.edit', project_id=project.id) }}" class="pb-button-secondary">Изменить проект</a>
+      </div>
+    </div>
+
+    <div class="grid xl:grid-cols-[1.1fr,0.9fr] gap-6">
+      <section class="pb-panel overflow-hidden">
+        <div class="px-6 py-5 border-b border-slate-100">
+          <div class="text-sm font-semibold text-slate-950">Таблица рисков проекта</div>
+        </div>
+        <div class="overflow-x-auto pb-table-shell">
+          <table class="pb-table-probank">
+            <thead>
+              <tr>
+                <th>Риск</th>
+                <th>Уровень критичности</th>
+                <th>Возможные последствия</th>
+                <th>Статус</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for risk in project.risks %}
+                <tr>
+                  <td>
+                    <div class="font-semibold text-slate-950">{{ risk.title }}</div>
+                    <div class="mt-1 text-sm text-slate-500">{{ risk.owner_name or "Владелец не назначен" }}</div>
+                  </td>
+                  <td>{{ badge_pill('Высокий' if risk.impact == 'high' or risk.probability == 'high' else 'Средний', 'red' if risk.impact == 'high' or risk.probability == 'high' else 'amber') }}</td>
+                  <td>{{ risk.description or risk.mitigation_plan or "Последствия будут уточнены." }}</td>
+                  <td>{{ badge_status(risk.status) }}</td>
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="4">
+                    <div class="pb-empty-state">Риски по проекту пока не зарегистрированы.</div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="pb-panel p-6">
+        <div class="text-sm font-semibold text-slate-950">Добавить риск</div>
+        <form method="post" action="{{ url_for('projects.add_risk', project_id=project.id) }}" class="grid gap-3 mt-4">
+          {{ risk_form.hidden_tag() }}
+          {{ risk_form.title(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm", placeholder=risk_form.title.label.text) }}
+          <div class="grid grid-cols-2 gap-3">
+            {{ risk_form.probability(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+            {{ risk_form.impact(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+          </div>
+          {{ risk_form.status(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+          {{ risk_form.owner_name(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm", placeholder=risk_form.owner_name.label.text) }}
+          {{ risk_form.description(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm min-h-[84px]", placeholder=risk_form.description.label.text) }}
+          {{ risk_form.mitigation_plan(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm min-h-[84px]", placeholder=risk_form.mitigation_plan.label.text) }}
+          {{ risk_form.submit(class_="pb-button-primary cursor-pointer border-0") }}
+        </form>
+      </section>
+    </div>
+  </section>
+{% elif active_tab == 'finance' %}
+  <section class="space-y-6">
+    <div class="pb-panel p-6 md:p-7">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="pb-kicker">Финансовый контур</div>
+          <h2 class="mt-2 text-2xl font-bold text-slate-950">Финансы проекта</h2>
+        </div>
+        <a href="{{ url_for('projects.edit', project_id=project.id) }}" class="pb-button-secondary">Изменить проект</a>
+      </div>
+      <div class="mt-5 pb-note-muted text-sm text-slate-600">
+        Раздел уже использует существующие бюджетные статьи и KPI, но финансовые показатели проекта пока отображаются как аккуратная временная заглушка до интеграции с системой бюджетирования.
+      </div>
+    </div>
+
+    <div class="pb-panel overflow-hidden">
+      <div class="px-6 py-5 border-b border-slate-100">
+        <div class="text-sm font-semibold text-slate-950">Стоимость проекта</div>
+      </div>
+      <div class="overflow-x-auto pb-table-shell">
+        <table class="pb-table-probank">
+          <thead>
+            <tr>
+              <th>Показатель</th>
+              {% for year in project_finance.years %}
+                <th>{{ year }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in project_finance.cost_breakdown %}
+              <tr>
+                <th>{{ row.label }}</th>
+                {% for value in row['values'] %}
+                  <td>{{ "%.2f"|format(value) }} {{ project.currency }}</td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid xl:grid-cols-2 gap-6">
+      <section class="pb-panel p-6">
+        <div class="text-sm font-semibold text-slate-950 mb-4">Статьи бюджета</div>
+        <form method="post" action="{{ url_for('projects.add_budget_line', project_id=project.id) }}" class="space-y-3 mb-4">
+          {{ budget_form.hidden_tag() }}
+          {{ budget_form.category(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm", placeholder=budget_form.category.label.text) }}
+          {{ budget_form.description(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm min-h-[84px]", placeholder=budget_form.description.label.text) }}
+          {{ budget_form.amount(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm", placeholder=budget_form.amount.label.text) }}
+          {{ budget_form.submit(class_="w-full rounded-[18px] bg-bank-700 hover:bg-bank-800 text-white font-semibold px-4 py-3 cursor-pointer") }}
+        </form>
+        <div class="space-y-3">
+          {% for line in project.budget_lines %}
+            <div class="pb-note">
+              <div class="font-semibold text-slate-950">{{ line.category }}</div>
+              <div class="mt-1 text-sm text-slate-500">{{ line.description or "Без комментария" }}</div>
+              <div class="mt-2 text-sm font-semibold text-bank-800">{{ line.amount }} {{ project.currency }}</div>
+            </div>
+          {% else %}
+            <div class="pb-note-muted text-sm text-slate-600">Статей бюджета пока нет.</div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="pb-panel p-6">
+        <div class="text-sm font-semibold text-slate-950 mb-4">Финансовые показатели проекта</div>
+        <div class="grid sm:grid-cols-2 gap-4 mb-5">
+          {% for indicator in project_finance.indicators %}
+            <div class="pb-note">
+              <div class="text-xs uppercase tracking-wide text-slate-500">{{ indicator.title }}</div>
+              <div class="mt-2 text-2xl font-bold text-slate-950">{{ indicator.value }}</div>
+              <div class="mt-2 text-xs text-slate-500">{{ indicator.note }}</div>
+            </div>
+          {% endfor %}
+        </div>
+        <form method="post" action="{{ url_for('projects.add_effect_metric', project_id=project.id) }}" class="space-y-3 mb-4">
+          {{ effect_form.hidden_tag() }}
+          {{ effect_form.metric_name(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm", placeholder=effect_form.metric_name.label.text) }}
+          <div class="grid grid-cols-2 gap-3">
+            {{ effect_form.baseline_value(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm", placeholder=effect_form.baseline_value.label.text) }}
+            {{ effect_form.target_value(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm", placeholder=effect_form.target_value.label.text) }}
+            {{ effect_form.actual_value(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm", placeholder=effect_form.actual_value.label.text) }}
+            {{ effect_form.unit(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm", placeholder=effect_form.unit.label.text) }}
+          </div>
+          {{ effect_form.submit(class_="w-full rounded-[18px] bg-slate-950 hover:bg-slate-900 text-white font-semibold px-4 py-3 cursor-pointer") }}
+        </form>
+        <div class="space-y-3">
+          {% for metric in project.effect_metrics %}
+            <div class="pb-note">
+              <div class="font-semibold text-slate-950">{{ metric.metric_name }}</div>
+              <div class="mt-1 text-sm text-slate-500">База: {{ metric.baseline_value or "-" }} / План: {{ metric.target_value or "-" }} / Факт: {{ metric.actual_value or "-" }}</div>
+              <div class="mt-2 text-xs font-semibold text-bank-800">{{ metric.unit or "Без единицы измерения" }}</div>
+            </div>
+          {% else %}
+            <div class="pb-note-muted text-sm text-slate-600">Показателей эффекта пока нет.</div>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+  </section>
+{% elif active_tab == 'documents' %}
+  <section class="space-y-6">
+    <div class="pb-panel p-6 md:p-7">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="pb-kicker">Выходы</div>
+          <h2 class="mt-2 text-2xl font-bold text-slate-950">Документы и выходы на коллегиальные органы</h2>
+        </div>
+        <a href="{{ url_for('projects.output_detail', project_id=project.id) }}" class="pb-button-secondary">Открытие проекта</a>
+      </div>
+    </div>
+
+    <div class="grid xl:grid-cols-[1.05fr,0.95fr] gap-6">
+      <section class="pb-panel overflow-hidden">
+        <div class="px-6 py-5 border-b border-slate-100">
+          <div class="text-sm font-semibold text-slate-950">Список выходов</div>
+        </div>
+        <div class="divide-y divide-slate-100">
+          {% for item in output_items %}
+            <a href="{{ item.url }}" class="block px-6 py-5 hover:bg-slate-50/90">
+              <div class="flex items-start justify-between gap-4">
+                  <div>
+                    <div class="font-semibold text-slate-950">{{ item.title }}</div>
+                  <div class="mt-2 text-sm text-slate-500">{{ item.type_label }} / дата выхода: {{ item.committee_date or "Не назначена" }}</div>
+                  <div class="mt-2 text-xs text-slate-500">Документов: {{ item.documents_count }} / замечаний: {{ item.remarks_count }}</div>
+                </div>
+                {{ badge_pill(item.status_label, item.status_tone) }}
+              </div>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+
+      <div class="space-y-6">
+        <section class="pb-panel p-6">
+          <div class="text-sm font-semibold text-slate-950">Принятые решения по проекту</div>
+          <div class="mt-4 space-y-3">
+            {% for decision in decisions %}
+              <div class="pb-note">
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <div class="font-semibold text-slate-950">{{ decision.committee_name or "Коллегиальный орган" }}</div>
+                    <div class="mt-1 text-xs text-slate-500">{{ decision.protocol_number or "без номера" }}{% if decision.meeting_date %} / {{ decision.meeting_date }}{% endif %}</div>
+                  </div>
+                  {{ badge_status(decision.status) }}
+                </div>
+                <div class="mt-2 text-sm leading-6 text-slate-600">{{ decision.summary or "Описание решения не заполнено." }}</div>
+              </div>
+            {% else %}
+              <div class="pb-note-muted text-sm text-slate-600">Решений по проекту пока нет.</div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="pb-panel p-6">
+          <div class="flex items-center justify-between gap-3">
+            <div class="text-sm font-semibold text-slate-950">Поручения коллегиального органа</div>
+            <a href="{{ url_for('projects.detail', project_id=project.id, tab='assignments', assignment_status=assignment_status) }}" class="pb-anchor-link">Открыть весь реестр</a>
+          </div>
+          <div class="mt-4 space-y-3">
+            {% for item in project_assignments[:3] %}
+              {{ committee_assignment_card(item, compact=true) }}
+            {% else %}
+              <div class="pb-note-muted text-sm text-slate-600">Поручения по проекту пока не зафиксированы.</div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="pb-panel p-6">
+          <div class="text-sm font-semibold text-slate-950">Зафиксировать решение по открытию проекта</div>
+          <form method="post" action="{{ url_for('projects.add_decision', project_id=project.id) }}" class="space-y-3 mt-4">
+            {{ decision_form.hidden_tag() }}
+            {{ decision_form.decision_type(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+            {{ decision_form.status(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+            {{ decision_form.committee_name(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm", placeholder=decision_form.committee_name.label.text) }}
+            {{ decision_form.protocol_number(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm", placeholder=decision_form.protocol_number.label.text) }}
+            {{ decision_form.meeting_date(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+            {{ decision_form.summary(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm min-h-[96px]", placeholder=decision_form.summary.label.text) }}
+            {{ decision_form.submit(class_="w-full rounded-[18px] bg-bank-700 hover:bg-bank-800 text-white font-semibold px-4 py-3 cursor-pointer") }}
+          </form>
+        </section>
+      </div>
+    </div>
+  </section>
+{% elif active_tab == 'assignments' %}
+  <section class="space-y-6">
+    <div class="pb-panel p-6 md:p-7">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="pb-kicker">Исполнение решений</div>
+          <h2 class="mt-2 text-2xl font-bold text-slate-950">Поручения коллегиального органа</h2>
+          <p class="mt-3 text-sm leading-6 text-slate-500">
+            Реестр поручений по проекту с фильтром по статусу, переходами в карточку поручения, решение и связанный выход.
+          </p>
+        </div>
+        {% if project_assignment_create_url %}
+          <a href="{{ project_assignment_create_url }}" class="pb-button-primary">Новое поручение</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="pb-panel p-6">
+      <form method="get" action="{{ url_for('projects.detail', project_id=project.id) }}" class="grid md:grid-cols-[1fr,auto,auto] gap-3 items-end">
+        <input type="hidden" name="tab" value="assignments">
+        <label class="block">
+          <span class="block text-xs font-medium text-slate-500 mb-1">Статус поручения</span>
+          <select name="assignment_status" class="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm">
+            {% for value, label in assignment_status_options %}
+              <option value="{{ value }}" {% if assignment_status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button type="submit" class="pb-button-primary border-0">Применить</button>
+        <a href="{{ url_for('projects.detail', project_id=project.id, tab='assignments') }}" class="pb-button-secondary">Сбросить</a>
+      </form>
+
+      <div class="mt-5 space-y-4">
+        {% for item in project_assignments %}
+          {{ committee_assignment_card(item) }}
+        {% else %}
+          <div class="pb-empty-state">По выбранному фильтру поручений не найдено.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+{% elif active_tab == 'remarks' %}
+  <section class="grid xl:grid-cols-[1.1fr,0.9fr] gap-6">
+    <section class="pb-panel overflow-hidden">
+      <div class="px-6 py-5 border-b border-slate-100">
+        <div class="text-sm font-semibold text-slate-950">Замечания по проекту</div>
+        <div class="mt-1 text-sm text-slate-500">Единый список замечаний по карточке, выходам, документам, изменениям и закрытию.</div>
+      </div>
+      <div class="p-5 space-y-3">
+        {% for remark in remarks %}
+          {{ remark_card(remark) }}
+        {% else %}
+          <div class="pb-empty-state">Замечаний по проекту пока нет.</div>
+        {% endfor %}
+      </div>
+    </section>
+    {{ remark_form_panel(remark_form, 'Новое замечание по проекту') }}
+  </section>
+{% elif active_tab == 'files' %}
+  <section class="space-y-6">
+    <div class="pb-panel p-6 md:p-7">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="pb-kicker">Вложения</div>
+          <h2 class="mt-2 text-2xl font-bold text-slate-950">Файлы проекта</h2>
+        </div>
+        <a href="{{ url_for('projects.edit', project_id=project.id) }}" class="pb-button-secondary">Изменить проект</a>
+      </div>
+    </div>
+
+    {% for group in file_groups %}
+      <details class="pb-panel overflow-hidden" {% if loop.first %}open{% endif %}>
+        <summary class="px-6 py-5 cursor-pointer text-sm font-semibold text-slate-950 border-b border-slate-100">{{ group.title }}</summary>
+        <div class="p-6">
+          <div class="text-sm text-slate-500">{{ group.note }}</div>
+          <form method="post" action="{{ group.upload_url }}" enctype="multipart/form-data" class="grid lg:grid-cols-[1fr,auto] gap-3 mt-4">
+            {{ upload_form.hidden_tag() }}
+            {% if group.upload_group %}
+              <input type="hidden" name="group_key" value="{{ group.upload_group }}">
+            {% endif %}
+            <input type="hidden" name="document_type" value="{{ group.upload_document_type }}">
+            <input type="hidden" name="status" value="draft">
+            <input type="hidden" name="version" value="v1">
+            <input type="hidden" name="related_output_type" value="{{ group.related_output_type }}">
+            <input type="hidden" name="related_output_id" value="{{ group.related_output_id }}">
+            {{ upload_form.file(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+            {{ upload_form.submit(class_="rounded-[18px] bg-slate-950 hover:bg-slate-900 text-white font-semibold px-5 py-3 cursor-pointer") }}
+          </form>
+          <div class="mt-4 space-y-3">
+            {% for document in group.documents %}
+              {{ document_record_card(document) }}
+            {% else %}
+              <div class="pb-note-muted text-sm text-slate-600">Файлы по этому выходу пока не загружены.</div>
+            {% endfor %}
+          </div>
+        </div>
+      </details>
+    {% endfor %}
+  </section>
+{% else %}
+  <section class="space-y-6">
+    <div class="pb-panel p-6 md:p-7">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="pb-kicker">Журнал проекта</div>
+          <h2 class="mt-2 text-2xl font-bold text-slate-950">История изменений</h2>
+        </div>
+        <a href="{{ url_for('projects.edit', project_id=project.id) }}" class="pb-button-secondary">Изменить проект</a>
+      </div>
+    </div>
+
+    <div class="pb-panel overflow-hidden">
+      <div class="px-6 py-5 border-b border-slate-100">
+        <div class="text-sm font-semibold text-slate-950">Журнал изменений по проекту</div>
+      </div>
+      <div class="divide-y divide-slate-100">
+        {% for entry in audit_entries %}
+          <div class="px-6 py-5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="font-semibold text-slate-950">{{ entry.action }}</div>
+              <div class="text-xs text-slate-500">{{ entry.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+            </div>
+            <div class="mt-2 text-sm leading-6 text-slate-600">{{ entry.details or "Подробности действия не указаны." }}</div>
+          </div>
+        {% else %}
+          <div class="px-6 py-8">
+            <div class="pb-empty-state">Записей аудита по проекту пока нет.</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}
+
+{% block assistant_config %}
+<script>
+  window.probankAssistantConfig = {
+    contextType: 'project',
+    contextId: {{ project.id }},
+    title: {{ ('Проект ' ~ project.code) | tojson }},
+    subtitle: 'Сводка по проекту, структурирование замечаний и сравнение версий без изменения транзакционных данных.',
+    actions: ['project_summary', 'structure_remarks', 'compare_versions'],
+    draftTargets: {}
+  };
+</script>
+{% endblock %}

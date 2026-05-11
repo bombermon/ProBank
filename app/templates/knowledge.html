@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}База знаний{% endblock %}
+{% block content %}
+<div class="mb-6">
+  <div class="pb-kicker">Справочный раздел</div>
+  <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-950">База знаний</h1>
+  <p class="mt-3 max-w-3xl text-base leading-7 text-slate-600">
+    Раздел подготовлен как безопасная заглушка первого уровня навигации. Поиск и полноценные статьи будут добавлены после появления backend-данных и модели хранения материалов.
+  </p>
+</div>
+
+<div class="rounded-[26px] border border-bank-100 bg-bank-50/85 px-5 py-4 text-sm leading-6 text-bank-900 mb-6">
+  Заглушка этапа 1: контент ниже демонстрирует будущую структуру базы знаний и не требует новых моделей данных.
+</div>
+
+<section class="pb-panel p-6 md:p-7 mb-6">
+  <div class="text-sm font-semibold text-slate-950">Поиск по статьям</div>
+  <div class="mt-4 grid lg:grid-cols-[1fr,auto] gap-3">
+    <input type="text" disabled value="Поиск по базе знаний будет подключен позже" class="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-500">
+    <button type="button" disabled class="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-400">Поиск</button>
+  </div>
+</section>
+
+<section class="grid xl:grid-cols-3 gap-5">
+  {% for guide in guides %}
+    <div class="pb-entity-card">
+      <div class="flex items-center justify-between gap-3">
+        <div class="text-sm font-semibold text-slate-950">{{ guide.title }}</div>
+        <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">{{ guide.state }}</span>
+      </div>
+      <p class="mt-4 text-sm leading-6 text-slate-600">{{ guide.summary }}</p>
+    </div>
+  {% endfor %}
+</section>
+{% endblock %}

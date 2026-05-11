@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="max-w-5xl">
+  <h1 class="text-3xl font-bold text-slate-900 mb-2">{{ title }}</h1>
+  <p class="text-slate-600 text-sm mb-8">Форма изменения хранит сравнение текущих и предлагаемых параметров проекта и не переписывает проект напрямую без управленческого решения.</p>
+
+  <div class="rounded-3xl bg-bank-50 border border-bank-100 px-5 py-4 text-sm text-bank-900 mb-6">
+    Проект-основание: <a href="{{ url_for('projects.detail', project_id=project.id) }}" class="font-medium underline">{{ project.code }} - {{ project.name }}</a>
+  </div>
+
+  <form method="post" class="rounded-3xl bg-white border border-slate-200 shadow-soft p-6 md:p-8 space-y-5">
+    {{ form.hidden_tag() }}
+    <div class="grid md:grid-cols-2 gap-5">
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.title.label.text }}</label>
+        {{ form.title(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm") }}
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.status.label.text }}</label>
+        {{ form.status(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm bg-white") }}
+      </div>
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.description.label.text }}</label>
+      {{ form.description(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm min-h-[110px]") }}
+    </div>
+    <div class="grid md:grid-cols-3 gap-5">
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.new_budget_amount.label.text }}</label>
+        {{ form.new_budget_amount(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm") }}
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.new_start_date.label.text }}</label>
+        {{ form.new_start_date(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm") }}
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.new_end_date.label.text }}</label>
+        {{ form.new_end_date(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm") }}
+      </div>
+    </div>
+    <div class="grid md:grid-cols-3 gap-5">
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.new_effect.label.text }}</label>
+        {{ form.new_effect(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm min-h-[120px]") }}
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.new_risk_summary.label.text }}</label>
+        {{ form.new_risk_summary(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm min-h-[120px]") }}
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.new_scope_summary.label.text }}</label>
+        {{ form.new_scope_summary(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm min-h-[120px]") }}
+      </div>
+    </div>
+    {{ form.submit(class_="rounded-2xl bg-bank-600 hover:bg-bank-700 text-white font-medium px-6 py-3 cursor-pointer") }}
+  </form>
+</div>
+{% endblock %}

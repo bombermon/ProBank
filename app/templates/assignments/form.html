@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_pill %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<section class="pb-panel overflow-hidden mb-6">
+  <div class="grid xl:grid-cols-[1.15fr,0.85fr] gap-0">
+    <div class="px-6 py-7 md:px-8 md:py-8">
+      <div class="pb-kicker mb-3">Поручение коллегиального органа</div>
+      <h1 class="text-3xl font-bold tracking-tight text-slate-950">{{ title }}</h1>
+      <p class="mt-4 max-w-3xl text-base leading-7 text-slate-600">
+        Поручение создается как самостоятельный объект, сохраняет связь с решением коллегиального органа,
+        проектом, инициативой и конкретным выходом.
+      </p>
+      <div class="mt-5 flex flex-wrap gap-2">
+        {% if actor %}
+          {{ badge_pill(actor.full_name, 'bank') }}
+          {{ badge_pill('Демо-контекст', 'amber') }}
+        {% endif %}
+      </div>
+    </div>
+    <div class="border-t xl:border-t-0 xl:border-l border-bank-100 bg-bank-50/65 px-6 py-7 md:px-8 md:py-8">
+      <div class="text-sm font-semibold text-bank-900">Контекст поручения</div>
+      <div class="mt-4 space-y-3">
+        <div class="rounded-2xl border border-white/70 bg-white/90 px-4 py-4">
+          <div class="text-xs uppercase tracking-wide text-slate-500">Решение</div>
+          <div class="mt-2 text-sm font-semibold text-slate-950">
+            {{ context.decision.committee_name if context.decision else "Не выбрано" }}
+          </div>
+          <div class="mt-1 text-xs text-slate-500">
+            {{ context.decision.protocol_number if context.decision and context.decision.protocol_number else "без номера" }}
+            {% if context.decision and context.decision.meeting_date %} / {{ context.decision.meeting_date }}{% endif %}
+          </div>
+        </div>
+        <div class="rounded-2xl border border-white/70 bg-white/90 px-4 py-4">
+          <div class="text-xs uppercase tracking-wide text-slate-500">Связанный выход</div>
+          <div class="mt-2 text-sm font-semibold text-slate-950">
+            {{ context.related_output_type and context.related_output_type|replace('_', ' ') or "Будет сохранен из текущего контекста" }}
+          </div>
+        </div>
+        {% if context.project %}
+          <div class="rounded-2xl border border-white/70 bg-white/90 px-4 py-4">
+            <div class="text-xs uppercase tracking-wide text-slate-500">Проект</div>
+            <div class="mt-2 text-sm font-semibold text-slate-950">{{ context.project.code }} / {{ context.project.name }}</div>
+          </div>
+        {% endif %}
+        {% if context.initiative %}
+          <div class="rounded-2xl border border-white/70 bg-white/90 px-4 py-4">
+            <div class="text-xs uppercase tracking-wide text-slate-500">Инициатива</div>
+            <div class="mt-2 text-sm font-semibold text-slate-950">{{ context.initiative.code }} / {{ context.initiative.name }}</div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pb-panel p-6 md:p-7">
+  <form method="post" class="grid xl:grid-cols-[1.2fr,0.8fr] gap-6">
+    {{ form.hidden_tag() }}
+    {% if not is_edit %}
+      <input type="hidden" name="committee_decision_id" value="{{ context.decision.id if context.decision else '' }}">
+      <input type="hidden" name="project_id" value="{{ context.project.id if context.project else '' }}">
+      <input type="hidden" name="initiative_id" value="{{ context.initiative.id if context.initiative else '' }}">
+      <input type="hidden" name="related_output_id" value="{{ context.related_output_id or '' }}">
+      <input type="hidden" name="actor_user_id" value="{{ actor.id if actor else '' }}">
+    {% endif %}
+
+    <div class="space-y-4">
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.title.label.text }}</label>
+        {{ form.title(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.description.label.text }}</label>
+        {{ form.description(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm min-h-[160px]") }}
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.resolution_note.label.text }}</label>
+        {{ form.resolution_note(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm min-h-[100px]") }}
+      </div>
+    </div>
+
+    <div class="space-y-4">
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.assignee_user_id.label.text }}</label>
+        {{ form.assignee_user_id(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.assignee_role.label.text }}</label>
+        {{ form.assignee_role(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.related_output_type.label.text }}</label>
+        {{ form.related_output_type(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.due_date.label.text }}</label>
+        {{ form.due_date(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.status.label.text }}</label>
+        {{ form.status(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.priority.label.text }}</label>
+        {{ form.priority(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+      </div>
+      <div class="flex flex-wrap gap-3 pt-2">
+        {{ form.submit(class_="pb-button-primary cursor-pointer border-0") }}
+        <a href="{{ context.fallback_url }}" class="pb-button-secondary">Вернуться к контексту</a>
+      </div>
+    </div>
+  </form>
+</section>
+{% endblock %}

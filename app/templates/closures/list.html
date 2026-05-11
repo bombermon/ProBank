@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_status %}
+{% block title %}Закрытие{% endblock %}
+{% block content %}
+<div class="mb-8">
+  <h1 class="text-3xl font-bold text-slate-900">Закрытие проектов</h1>
+  <p class="text-slate-600 mt-2 max-w-3xl">Закрытие оформляется как отдельная сущность с фактом по срокам, бюджету, эффекту и результатам, а не как простая смена статуса проекта.</p>
+</div>
+
+<div class="grid xl:grid-cols-3 gap-6 mb-8">
+  <div class="xl:col-span-2 rounded-3xl bg-white border border-slate-200 shadow-soft overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-100">
+      <h2 class="font-semibold text-slate-900">Карточки закрытия</h2>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="bg-slate-50 text-slate-500 text-left">
+          <tr>
+            <th class="px-6 py-3 font-medium">Проект</th>
+            <th class="px-6 py-3 font-medium">Факт завершения</th>
+            <th class="px-6 py-3 font-medium">Факт бюджета</th>
+            <th class="px-6 py-3 font-medium">Статус</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for closure in closures %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-6 py-3">
+              <a href="{{ url_for('closures.detail', closure_id=closure.id) }}" class="font-medium text-bank-600">{{ closure.project.code }}</a>
+              <div class="text-xs text-slate-500 mt-1">{{ closure.project.name }}</div>
+            </td>
+            <td class="px-6 py-3 text-slate-700">{{ closure.actual_end_date or "-" }}</td>
+            <td class="px-6 py-3 text-slate-700">{{ closure.actual_budget_amount }}</td>
+            <td class="px-6 py-3">{{ badge_status(closure.status) }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="px-6 py-12 text-center text-slate-500">Карточек закрытия пока нет.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="rounded-3xl bg-white border border-slate-200 shadow-soft p-6">
+    <h2 class="font-semibold text-slate-900 mb-4">Создать карточку закрытия</h2>
+    <div class="space-y-2">
+      {% for project in projects_without_closure %}
+      <a href="{{ url_for('closures.upsert', project_id=project.id) }}" class="block rounded-2xl border border-slate-200 px-4 py-3 hover:bg-slate-50">
+        <div class="font-medium text-slate-900">{{ project.code }}</div>
+        <div class="text-xs text-slate-500 mt-1">{{ project.name }}</div>
+      </a>
+      {% else %}
+      <div class="text-sm text-slate-500">Для всех проектов уже созданы карточки закрытия.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

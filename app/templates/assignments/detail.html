@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_pill, badge_priority, badge_status, badge_role %}
+{% block title %}{{ assignment.title }}{% endblock %}
+
+{% block content %}
+<section class="pb-panel overflow-hidden mb-6">
+  <div class="grid xl:grid-cols-[1.15fr,0.85fr] gap-0">
+    <div class="px-6 py-7 md:px-8 md:py-8">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="pb-kicker">Поручение коллегиального органа</div>
+        {% if demo_mode %}{{ badge_pill('Демо-режим', 'amber') }}{% endif %}
+      </div>
+      <h1 class="mt-3 text-3xl md:text-4xl font-bold tracking-tight text-slate-950">{{ assignment.title }}</h1>
+      <div class="mt-4 flex flex-wrap gap-2">
+        {{ badge_pill(assignment_card.status_label, assignment_card.status_tone) }}
+        {{ badge_priority(assignment.priority) }}
+        {% if assignment.assignee %}
+          {{ badge_role(assignment.assignee.role) }}
+        {% elif assignment.assignee_role %}
+          {{ badge_pill(assignment_card.assignee_role, 'slate') }}
+        {% endif %}
+      </div>
+      <p class="mt-5 max-w-4xl text-base leading-7 text-slate-600">
+        {{ assignment.description or "Полный текст поручения пока не заполнен." }}
+      </p>
+      <div class="mt-6 flex flex-wrap gap-3">
+        {% if can_manage %}
+          <a href="{{ url_for('assignments.edit', assignment_id=assignment.id, actor_user_id=actor.id if actor else '') }}" class="pb-button-primary">Изменить поручение</a>
+        {% endif %}
+        {% if assignment_card.project_url %}
+          <a href="{{ assignment_card.project_url }}" class="pb-button-secondary">Перейти к проекту</a>
+        {% elif assignment_card.initiative_url %}
+          <a href="{{ assignment_card.initiative_url }}" class="pb-button-secondary">Перейти к инициативе</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="border-t xl:border-t-0 xl:border-l border-bank-100 bg-bank-50/65 px-6 py-7 md:px-8 md:py-8">
+      <div class="text-sm font-semibold text-bank-900">Оперативный контекст</div>
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <div class="rounded-2xl border border-white/70 bg-white/90 px-4 py-4">
+          <div class="text-xs uppercase tracking-wide text-slate-500">Ответственный</div>
+          <div class="mt-2 text-sm font-semibold text-slate-950">{{ assignment_card.assignee_name }}</div>
+          <div class="mt-1 text-xs text-slate-500">{{ assignment_card.assignee_role }}</div>
+        </div>
+        <div class="rounded-2xl border border-white/70 bg-white/90 px-4 py-4">
+          <div class="text-xs uppercase tracking-wide text-slate-500">Срок</div>
+          <div class="mt-2 text-sm font-semibold text-slate-950">{{ assignment_card.due_date_label }}</div>
+        </div>
+        <div class="rounded-2xl border border-white/70 bg-white/90 px-4 py-4">
+          <div class="text-xs uppercase tracking-wide text-slate-500">Создано</div>
+          <div class="mt-2 text-sm font-semibold text-slate-950">{{ assignment.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+          <div class="mt-1 text-xs text-slate-500">{{ assignment.created_by or "system" }}</div>
+        </div>
+        <div class="rounded-2xl border border-white/70 bg-white/90 px-4 py-4">
+          <div class="text-xs uppercase tracking-wide text-slate-500">Источник</div>
+          <div class="mt-2 text-sm font-semibold text-slate-950">{{ assignment.source or "committee_decision" }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="grid gap-6 xl:grid-cols-[1.1fr,0.9fr]">
+  <div class="space-y-6">
+    <article class="pb-panel p-6">
+      <div class="text-sm font-semibold text-slate-950">Связи поручения</div>
+      <div class="mt-4 grid gap-4 md:grid-cols-2">
+        <div class="pb-note">
+          <div class="text-xs uppercase tracking-wide text-slate-500">Решение коллегиального органа</div>
+          <div class="mt-2 text-sm font-semibold text-slate-950">{{ decision_link.label }}</div>
+          {% if decision_link.url %}
+            <a href="{{ decision_link.url }}" class="pb-anchor-link mt-3 inline-flex">Открыть решение в карточке</a>
+          {% endif %}
+        </div>
+        <div class="pb-note">
+          <div class="text-xs uppercase tracking-wide text-slate-500">Связанный выход</div>
+          <div class="mt-2 text-sm font-semibold text-slate-950">{{ output_link.label }}</div>
+          {% if output_link.note %}<div class="mt-1 text-xs text-slate-500">{{ output_link.note }}</div>{% endif %}
+          {% if output_link.url %}
+            <a href="{{ output_link.url }}" class="pb-anchor-link mt-3 inline-flex">Открыть связанный выход</a>
+          {% endif %}
+        </div>
+        {% if assignment_card.project_url %}
+          <div class="pb-note">
+            <div class="text-xs uppercase tracking-wide text-slate-500">Проект</div>
+            <div class="mt-2 text-sm font-semibold text-slate-950">{{ assignment_card.project_code }} / {{ assignment_card.project_name }}</div>
+            <a href="{{ assignment_card.project_url }}" class="pb-anchor-link mt-3 inline-flex">Открыть карточку проекта</a>
+          </div>
+        {% endif %}
+        {% if assignment_card.initiative_url %}
+          <div class="pb-note">
+            <div class="text-xs uppercase tracking-wide text-slate-500">Инициатива</div>
+            <div class="mt-2 text-sm font-semibold text-slate-950">{{ assignment_card.initiative_code }} / {{ assignment_card.initiative_name }}</div>
+            <a href="{{ assignment_card.initiative_url }}" class="pb-anchor-link mt-3 inline-flex">Открыть карточку инициативы</a>
+          </div>
+        {% endif %}
+      </div>
+    </article>
+
+    <article class="pb-panel p-6">
+      <div class="text-sm font-semibold text-slate-950">Комментарий и отметка об исполнении</div>
+      <div class="mt-4 text-sm leading-7 text-slate-600 whitespace-pre-wrap">
+        {{ assignment.resolution_note or "Комментарий по исполнению пока не зафиксирован." }}
+      </div>
+      {% if assignment.completed_at %}
+        <div class="mt-4 text-xs uppercase tracking-[0.14em] text-emerald-700">
+          Исполнено {{ assignment.completed_at.strftime('%d.%m.%Y %H:%M') }}{% if assignment.completed_by %} / {{ assignment.completed_by }}{% endif %}
+        </div>
+      {% endif %}
+    </article>
+
+    <article class="pb-panel overflow-hidden">
+      <div class="px-6 py-5 border-b border-slate-100">
+        <div class="text-sm font-semibold text-slate-950">История поручения</div>
+      </div>
+      <div class="divide-y divide-slate-100">
+        {% for entry in audit_entries %}
+          <div class="px-6 py-5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="font-semibold text-slate-950">{{ entry.action }}</div>
+              <div class="text-xs text-slate-500">{{ entry.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+            </div>
+            <div class="mt-2 text-sm leading-6 text-slate-600">{{ entry.details or "Подробности не указаны." }}</div>
+            <div class="mt-2 text-xs text-slate-400">{{ entry.actor }}</div>
+          </div>
+        {% else %}
+          <div class="px-6 py-8">
+            <div class="pb-empty-state">История поручения пока не заполнена.</div>
+          </div>
+        {% endfor %}
+      </div>
+    </article>
+  </div>
+
+  <aside class="space-y-6">
+    {% if can_complete %}
+      <article class="pb-panel p-6">
+        <div class="text-sm font-semibold text-slate-950">Обновить статус</div>
+        <form method="post" action="{{ url_for('assignments.update_status', assignment_id=assignment.id) }}" class="mt-4 space-y-3">
+          {{ status_form.hidden_tag() }}
+          <input type="hidden" name="actor_user_id" value="{{ actor.id if actor else '' }}">
+          {{ status_form.status(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+          {{ status_form.resolution_note(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm min-h-[100px]", placeholder=status_form.resolution_note.label.text) }}
+          {{ status_form.submit(class_="pb-button-primary cursor-pointer border-0") }}
+        </form>
+      </article>
+    {% endif %}
+
+    <article class="pb-panel p-6">
+      <div class="text-sm font-semibold text-slate-950">Связанный журнал по контексту</div>
+      <div class="mt-4 space-y-3">
+        {% for entry in related_audit_entries %}
+          <div class="rounded-[20px] border border-slate-200 bg-slate-50/80 px-4 py-3">
+            <div class="text-sm font-semibold text-slate-950">{{ entry.action }}</div>
+            <div class="mt-1 text-xs text-slate-500">{{ entry.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+            {% if entry.details %}<div class="mt-2 text-xs leading-5 text-slate-500">{{ entry.details }}</div>{% endif %}
+          </div>
+        {% else %}
+          <div class="pb-note-muted text-sm text-slate-600">Связанных записей журнала пока нет.</div>
+        {% endfor %}
+      </div>
+    </article>
+
+    <article class="pb-panel p-6">
+      <div class="text-sm font-semibold text-slate-950">Ограничения доступа</div>
+      <div class="mt-4 text-sm leading-7 text-slate-600">
+        Карточка использует session-based current_user. Это внутренний режим без полноценной
+        production-аутентификации, но просмотр и действия уже проверяются через роль и связь
+        текущего пользователя с поручением.
+      </div>
+    </article>
+  </aside>
+</section>
+{% endblock %}

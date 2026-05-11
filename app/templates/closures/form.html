@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="max-w-5xl">
+  <h1 class="text-3xl font-bold text-slate-900 mb-2">{{ title }}</h1>
+  <p class="text-slate-600 text-sm mb-8">Карточка закрытия фиксирует фактические параметры завершения проекта и становится основанием для итогового управленческого решения.</p>
+
+  <div class="rounded-3xl bg-bank-50 border border-bank-100 px-5 py-4 text-sm text-bank-900 mb-6">
+    Проект: <a href="{{ url_for('projects.detail', project_id=project.id) }}" class="font-medium underline">{{ project.code }} - {{ project.name }}</a>
+  </div>
+
+  <form method="post" class="rounded-3xl bg-white border border-slate-200 shadow-soft p-6 md:p-8 space-y-5">
+    {{ form.hidden_tag() }}
+    <div class="grid md:grid-cols-4 gap-5">
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.status.label.text }}</label>
+        {{ form.status(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm bg-white") }}
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.actual_start_date.label.text }}</label>
+        {{ form.actual_start_date(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm") }}
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.actual_end_date.label.text }}</label>
+        {{ form.actual_end_date(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm") }}
+      </div>
+      <div>
+        <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.actual_budget_amount.label.text }}</label>
+        {{ form.actual_budget_amount(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm") }}
+      </div>
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.actual_effect.label.text }}</label>
+      {{ form.actual_effect(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm min-h-[110px]") }}
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.result_summary.label.text }}</label>
+      {{ form.result_summary(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm min-h-[110px]") }}
+    </div>
+    <div>
+      <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.lessons_learned.label.text }}</label>
+      {{ form.lessons_learned(class_="w-full rounded-2xl border border-slate-200 px-4 py-3 text-sm min-h-[110px]") }}
+    </div>
+    {{ form.submit(class_="rounded-2xl bg-bank-600 hover:bg-bank-700 text-white font-medium px-6 py-3 cursor-pointer") }}
+  </form>
+</div>
+{% endblock %}

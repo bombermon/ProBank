@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% set input_class = "w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400" %}
+{% set textarea_class = input_class ~ " min-h-[110px]" %}
+{% set select_class = input_class %}
+{% set submit_class = "pb-button-primary cursor-pointer border-0" %}
+
+<div class="max-w-7xl">
+  <div class="mb-6">
+    <div class="pb-kicker">Карточка проекта</div>
+    <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-950">{{ title }}</h1>
+    <p class="mt-3 max-w-3xl text-base leading-7 text-slate-600">
+      Проект открывается из утвержденной инициативы и хранит согласованные параметры, по которым далее ведутся версии, согласования, изменения и операционное сопровождение.
+    </p>
+  </div>
+
+  <div class="grid xl:grid-cols-[1.12fr,0.46fr] gap-6">
+    <form method="post" class="pb-panel p-6 md:p-8 space-y-6">
+      {{ form.hidden_tag() }}
+
+      <section>
+        <div class="text-sm font-semibold text-slate-950 mb-4">Основание и идентификация</div>
+        {% if form.initiative_id.choices %}
+          <div class="mb-5">
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.initiative_id.label.text }}</label>
+            {{ form.initiative_id(class_=select_class) }}
+          </div>
+        {% endif %}
+        <div class="grid md:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.code.label.text }}</label>
+            {{ form.code(class_=input_class ~ " font-mono uppercase") }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.name.label.text }}</label>
+            {{ form.name(class_=input_class) }}
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="text-sm font-semibold text-slate-950 mb-4">Описание проекта</div>
+        <div class="space-y-5">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.description.label.text }}</label>
+            {{ form.description(class_=input_class ~ " min-h-[120px]") }}
+          </div>
+          <div class="grid md:grid-cols-2 gap-5">
+            <div>
+              <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.expected_effect.label.text }}</label>
+              {{ form.expected_effect(class_=textarea_class) }}
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.scope_summary.label.text }}</label>
+              {{ form.scope_summary(class_=textarea_class) }}
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.risk_summary.label.text }}</label>
+            {{ form.risk_summary(class_=textarea_class) }}
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="text-sm font-semibold text-slate-950 mb-4">Финансовые и организационные параметры</div>
+        <div class="grid md:grid-cols-4 gap-5">
+          <div class="md:col-span-2">
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.budget_amount.label.text }}</label>
+            {{ form.budget_amount(class_=input_class) }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.currency.label.text }}</label>
+            {{ form.currency(class_=input_class) }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.risk_level.label.text }}</label>
+            {{ form.risk_level(class_=select_class) }}
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-5 mt-5">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.cost_center.label.text }}</label>
+            {{ form.cost_center(class_=input_class) }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.department.label.text }}</label>
+            {{ form.department(class_=input_class) }}
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-5 mt-5">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.start_date.label.text }}</label>
+            {{ form.start_date(class_=input_class) }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.end_date.label.text }}</label>
+            {{ form.end_date(class_=input_class) }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.status.label.text }}</label>
+            {{ form.status(class_=select_class) }}
+          </div>
+        </div>
+      </section>
+
+      <div class="pt-2">
+        {{ form.submit(class_=submit_class) }}
+      </div>
+    </form>
+
+    <aside class="space-y-6">
+      <div class="pb-panel p-6">
+        <div class="text-sm font-semibold text-slate-950">Что фиксирует карточка</div>
+        <div class="mt-4 space-y-3 text-sm leading-6 text-slate-600">
+          <div class="pb-note">Связь с инициативой-основанием и параметрами открытия проекта.</div>
+          <div class="pb-note">Контур бюджета, состава работ, рисков и ожидаемого эффекта.</div>
+          <div class="pb-note">Базу для версий проекта, изменений, согласований и закрытия.</div>
+        </div>
+      </div>
+
+      <div class="pb-panel p-6">
+        <div class="text-sm font-semibold text-slate-950">Навигация</div>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <a href="{{ url_for('main.portfolio', view='projects') }}" class="pb-mobile-subnav">Мой портфель</a>
+          <a href="{{ url_for('projects.list_projects') }}" class="pb-mobile-subnav">Реестр проектов</a>
+          <a href="{{ url_for('gantt.index') }}" class="pb-mobile-subnav">Календарный план</a>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

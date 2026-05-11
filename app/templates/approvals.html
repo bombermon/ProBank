@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_status %}
+{% block title %}Согласования{% endblock %}
+{% block content %}
+<div class="mb-8">
+  <h1 class="text-3xl font-bold text-slate-900">Согласования и решения</h1>
+  <p class="text-slate-600 mt-2 max-w-3xl">Единая очередь внутренних согласований и журнал коллегиальных решений по инициативам, проектам, изменениям и закрытию.</p>
+</div>
+
+<div class="grid xl:grid-cols-2 gap-6">
+  <section class="rounded-3xl bg-white border border-slate-200 shadow-soft overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-100">
+      <h2 class="font-semibold text-slate-900">Внутренние согласования проектов</h2>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="bg-slate-50 text-slate-500 text-left">
+          <tr>
+            <th class="px-6 py-3 font-medium">Проект</th>
+            <th class="px-6 py-3 font-medium">Контур</th>
+            <th class="px-6 py-3 font-medium">Статус</th>
+            <th class="px-6 py-3 font-medium">Комментарий</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for approval in approvals_rows %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-6 py-3">
+              <a href="{{ url_for('projects.detail', project_id=approval.project_id) }}" class="font-medium text-bank-600">{{ approval.project.code }}</a>
+              <div class="text-xs text-slate-500 mt-1">{{ approval.project.name }}</div>
+            </td>
+            <td class="px-6 py-3 text-slate-700">{{ approval.approval_type }}</td>
+            <td class="px-6 py-3">{{ badge_status(approval.status) }}</td>
+            <td class="px-6 py-3 text-slate-500">{{ approval.comment or "-" }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="px-6 py-10 text-center text-slate-500">Согласований пока нет.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="rounded-3xl bg-white border border-slate-200 shadow-soft overflow-hidden">
+    <div class="px-6 py-4 border-b border-slate-100">
+      <h2 class="font-semibold text-slate-900">Коллегиальные решения</h2>
+    </div>
+    <div class="divide-y divide-slate-100">
+      {% for decision in decisions %}
+      <div class="px-6 py-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="font-medium text-slate-900">{{ decision.decision_type }}</div>
+            <div class="text-xs text-slate-500 mt-1">{{ decision.entity_type }} #{{ decision.entity_id }}{% if decision.meeting_date %} / {{ decision.meeting_date }}{% endif %}</div>
+          </div>
+          {{ badge_status(decision.status) }}
+        </div>
+        <div class="text-sm text-slate-600 mt-2">{{ decision.summary or "Без описания решения" }}</div>
+        <div class="text-xs text-slate-400 mt-2">{{ decision.committee_name or "Коллегиальный орган не указан" }}{% if decision.protocol_number %} / {{ decision.protocol_number }}{% endif %}</div>
+      </div>
+      {% else %}
+      <div class="px-6 py-10 text-center text-slate-500 text-sm">Решения комитетов пока не зафиксированы.</div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

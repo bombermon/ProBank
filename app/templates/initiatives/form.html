@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% set input_class = "w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400" %}
+{% set textarea_class = input_class ~ " min-h-[120px]" %}
+{% set select_class = input_class %}
+{% set submit_class = "pb-button-primary cursor-pointer border-0" %}
+
+<div class="max-w-6xl">
+  <div class="mb-6">
+    <div class="pb-kicker">Карточка инициативы</div>
+    <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-950">{{ title }}</h1>
+    <p class="mt-3 max-w-3xl text-base leading-7 text-slate-600">
+      Инициатива описывает будущий проектный контур, его бизнес-эффект, бюджетные ожидания и исходные управленческие параметры.
+    </p>
+  </div>
+
+  <div class="grid xl:grid-cols-[1.08fr,0.48fr] gap-6">
+    <form method="post" class="pb-panel p-6 md:p-8 space-y-6">
+      {{ form.hidden_tag() }}
+
+      <section>
+        <div class="text-sm font-semibold text-slate-950 mb-4">Идентификация</div>
+        <div class="grid md:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.code.label.text }}</label>
+            {{ form.code(class_=input_class ~ " font-mono uppercase") }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.name.label.text }}</label>
+            {{ form.name(class_=input_class) }}
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="text-sm font-semibold text-slate-950 mb-4">Содержание инициативы</div>
+        <div class="space-y-5">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.description.label.text }}</label>
+            {{ form.description(class_=textarea_class) }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.expected_effect.label.text }}</label>
+            {{ form.expected_effect(class_=textarea_class) }}
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="text-sm font-semibold text-slate-950 mb-4">Участники и параметры</div>
+        <div class="grid md:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.sponsor_name.label.text }}</label>
+            {{ form.sponsor_name(class_=input_class) }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.business_owner.label.text }}</label>
+            {{ form.business_owner(class_=input_class) }}
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-4 gap-5 mt-5">
+          <div class="md:col-span-2">
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.expected_budget.label.text }}</label>
+            {{ form.expected_budget(class_=input_class) }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.currency.label.text }}</label>
+            {{ form.currency(class_=input_class) }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.priority.label.text }}</label>
+            {{ form.priority(class_=select_class) }}
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-5 mt-5">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.target_start_date.label.text }}</label>
+            {{ form.target_start_date(class_=input_class) }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.target_end_date.label.text }}</label>
+            {{ form.target_end_date(class_=input_class) }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">{{ form.status.label.text }}</label>
+            {{ form.status(class_=select_class) }}
+          </div>
+        </div>
+      </section>
+
+      <div class="pt-2">
+        {{ form.submit(class_=submit_class) }}
+      </div>
+    </form>
+
+    <aside class="space-y-6">
+      <div class="pb-panel p-6">
+        <div class="text-sm font-semibold text-slate-950">Что формирует карточка</div>
+        <div class="mt-4 space-y-3 text-sm leading-6 text-slate-600">
+          <div class="pb-note">Исходное бизнес-обоснование будущего проекта.</div>
+          <div class="pb-note">Ожидаемый эффект, бюджет и горизонт реализации.</div>
+          <div class="pb-note">Основание для дальнейшего управленческого решения и открытия проекта.</div>
+        </div>
+      </div>
+
+      <div class="pb-panel p-6">
+        <div class="text-sm font-semibold text-slate-950">Навигация</div>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <a href="{{ url_for('main.portfolio', view='initiatives') }}" class="pb-mobile-subnav">Мой портфель</a>
+          <a href="{{ url_for('initiatives.list_initiatives') }}" class="pb-mobile-subnav">Реестр инициатив</a>
+          <a href="{{ url_for('main.analytics') }}" class="pb-mobile-subnav">Аналитика</a>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

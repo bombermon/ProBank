@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% block title %}Диаграмма Ганта{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.css">
+<style>
+  .gantt-container { overflow-x: auto; min-height: 320px; }
+  .gantt .bar-wrapper .bar { fill: #1558b0; }
+  .gantt .bar-wrapper .bar-progress { fill: #38bdf8; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+  <div>
+    <h1 class="text-2xl md:text-3xl font-bold text-slate-900">Диаграмма Ганта</h1>
+    <p class="text-slate-600 mt-2 max-w-3xl">Перетаскивайте полосы для изменения сроков (сохраняется в задаче). <strong>1 СП = 1 р.д. = 8 ч</strong>. Конец полосы в библиотеке - эксклюзивный; в БД хранится последний рабочий день включительно.</p>
+  </div>
+  <div class="flex flex-wrap gap-2 items-end">
+    <div>
+      <label class="block text-xs text-slate-500 mb-1">Проект</label>
+      <select id="g-project" class="rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white min-w-[200px]">
+        <option value="">- выберите -</option>
+        {% for p in projects %}
+        <option value="{{ p.id }}">{{ p.code }} - {{ p.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="button" id="g-refresh" class="rounded-xl border border-slate-200 hover:bg-slate-50 px-4 py-2 text-sm font-medium">Обновить</button>
+  </div>
+</div>
+
+<div class="grid xl:grid-cols-3 gap-6 mb-6">
+  <div class="xl:col-span-2 rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
+    <div id="gantt" class="gantt-container"></div>
+    <p class="text-xs text-slate-500 mt-3" id="gantt-hint">Выберите проект, чтобы загрузить задачи.</p>
+  </div>
+  <div class="space-y-4">
+    <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-5">
+      <h2 class="text-sm font-semibold text-slate-900 mb-3">Добавить задачу</h2>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Заголовок</label>
+          <input type="text" id="n-title" class="w-full rounded-lg border border-slate-200 px-3 py-2" placeholder="Новая задача">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">Начало</label>
+            <input type="date" id="n-start" class="w-full rounded-lg border border-slate-200 px-2 py-2 text-xs">
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">Окончание</label>
+            <input type="date" id="n-end" class="w-full rounded-lg border border-slate-200 px-2 py-2 text-xs">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">СП (дней)</label>
+          <input type="number" id="n-sp" min="0" max="9999" class="w-full rounded-lg border border-slate-200 px-3 py-2" placeholder="необязательно">
+        </div>
+        <button type="button" id="n-add" class="w-full rounded-xl bg-bank-600 hover:bg-bank-700 text-white font-medium py-2.5">Создать на графике</button>
+      </div>
+    </div>
+    <div class="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white border border-slate-800 p-5 shadow-sm">
+      <h2 class="text-xs font-medium text-slate-400 uppercase tracking-wide mb-2">AI-планировщик</h2>
+      <p class="text-xs text-slate-300 mb-3">Предложит даты по ключам задач (JSON). Можно править вручную перед применением.</p>
+      <button type="button" id="g-ai-suggest" class="w-full rounded-xl bg-white/10 hover:bg-white/15 text-sm font-medium py-2.5 mb-2">Запросить план AI</button>
+      <div id="g-ai-note" class="text-xs text-amber-200 mb-2 ai-markdown min-h-0"></div>
+      <label class="block text-xs text-slate-400 mb-1">JSON (items)</label>
+      <textarea id="g-ai-json" class="w-full rounded-lg border border-white/20 bg-white/5 text-slate-100 text-xs font-mono p-2 min-h-[140px]" placeholder='{"items":[{"task_key":"CORE-1","start":"2026-04-01","end":"2026-04-05"}]}'></textarea>
+      <button type="button" id="g-ai-apply" class="mt-2 w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-medium py-2.5">Применить к задачам</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.1/dist/frappe-gantt.min.js"></script>
+<script>
+(function () {
+  const params = new URLSearchParams(location.search);
+  const pre = params.get('project');
+  const sel = document.getElementById('g-project');
+  if (pre && sel.querySelector('option[value="' + pre + '"]')) sel.value = pre;
+
+  let ganttInst = null;
+  let saveTimer = null;
+  let currentProjectId = null;
+
+  const base = '';
+  function api(path) { return base + path; }
+
+  function fmtDate(d) {
+    if (!d || !(d instanceof Date)) return '';
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function destroyGantt() {
+    const el = document.getElementById('gantt');
+    if (!el) return;
+    el.innerHTML = '';
+    ganttInst = null;
+  }
+
+  async function loadGantt() {
+    const pid = sel.value;
+    const hint = document.getElementById('gantt-hint');
+    if (!pid) {
+      destroyGantt();
+      hint.textContent = 'Выберите проект.';
+      currentProjectId = null;
+      return;
+    }
+    currentProjectId = pid;
+    hint.textContent = 'Загрузка...';
+    const r = await fetch(api('/api/gantt/' + pid + '/tasks'));
+    const data = await r.json();
+    if (!r.ok) {
+      hint.textContent = data.error || 'Ошибка загрузки';
+      return;
+    }
+    destroyGantt();
+    if (!data.length) {
+      hint.textContent = 'Нет задач - добавьте через форму справа или из проекта.';
+      return;
+    }
+    hint.textContent = 'Перетащите полосу или край для изменения дат.';
+    ganttInst = new Gantt('#gantt', data, {
+      view_mode: 'Week',
+      date_format: 'YYYY-MM-DD',
+      bar_height: 22,
+      column_width: 30,
+      padding: 16,
+      on_date_change: function (task, start, end) {
+        if (saveTimer) clearTimeout(saveTimer);
+        saveTimer = setTimeout(async () => {
+          const body = { start: fmtDate(start), end: fmtDate(end) };
+          await fetch(api('/api/gantt/task/' + task.id), {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+        }, 400);
+      }
+    });
+  }
+
+  sel.addEventListener('change', loadGantt);
+  document.getElementById('g-refresh').addEventListener('click', loadGantt);
+
+  document.getElementById('n-add').addEventListener('click', async () => {
+    const pid = sel.value;
+    if (!pid) { alert('Выберите проект'); return; }
+    const title = document.getElementById('n-title').value.trim();
+    if (!title) { alert('Введите заголовок'); return; }
+    const s = document.getElementById('n-start').value;
+    const e = document.getElementById('n-end').value;
+    const sp = document.getElementById('n-sp').value;
+    const body = { title, start: s || null, due_date: e || null };
+    if (sp !== '') body.story_points = parseInt(sp, 10);
+    const r = await fetch(api('/api/gantt/' + pid + '/tasks'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const j = await r.json();
+    if (!r.ok) { alert(j.error || 'Ошибка'); return; }
+    document.getElementById('n-title').value = '';
+    loadGantt();
+  });
+
+  const suggestUrl = {{ url_for('ai_api.ai_gantt_suggest') | tojson }};
+  document.getElementById('g-ai-suggest').addEventListener('click', async () => {
+    const pid = sel.value;
+    if (!pid) { alert('Сначала выберите проект'); return; }
+    const note = document.getElementById('g-ai-note');
+    note.innerHTML = '';
+    const ta = document.getElementById('g-ai-json');
+    ta.value = 'Запрос...';
+    try {
+      const r = await fetch(suggestUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ project_id: parseInt(pid, 10) })
+      });
+      const j = await r.json();
+      if (!r.ok || j.error) {
+        ta.value = '';
+        if (window.renderAiMarkdown) renderAiMarkdown(note, '**Ошибка:** ' + (j.error || r.status));
+        else note.textContent = j.error || r.status;
+        return;
+      }
+      const payload = { items: j.items || [] };
+      ta.value = JSON.stringify(payload, null, 2);
+      let mdNote = j.note || '';
+      if (j.raw_preview) {
+        mdNote += (mdNote ? '\n\n' : '') + '### Фрагмент ответа\n\n```\n' + j.raw_preview + '\n```';
+      }
+      if (mdNote && window.renderAiMarkdown) renderAiMarkdown(note, mdNote);
+      else if (mdNote) note.textContent = mdNote;
+    } catch (e) {
+      ta.value = '';
+      alert('Сеть: ' + e);
+    }
+  });
+
+  document.getElementById('g-ai-apply').addEventListener('click', async () => {
+    const pid = sel.value;
+    if (!pid) { alert('Выберите проект'); return; }
+    let parsed;
+    try {
+      parsed = JSON.parse(document.getElementById('g-ai-json').value);
+    } catch (e) {
+      alert('Некорректный JSON');
+      return;
+    }
+    const items = parsed.items || parsed;
+    if (!Array.isArray(items)) { alert('Ожидается { items: [...] }'); return; }
+    const r = await fetch(api('/api/gantt/' + pid + '/apply-ai-schedule'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items })
+    });
+    const j = await r.json();
+    if (!r.ok) { alert(j.error || 'Ошибка'); return; }
+    alert('Обновлено задач: ' + (j.count || 0));
+    loadGantt();
+  });
+
+  if (sel.value) loadGantt();
+})();
+</script>
+{% endblock %}

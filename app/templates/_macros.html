@@ -1,0 +1,267 @@
+{% macro badge_status(status) -%}
+  {% set map = {
+    'draft': ('Черновик', 'border-slate-200 bg-slate-100 text-slate-700'),
+    'review': ('На рассмотрении', 'border-bank-200 bg-bank-50 text-bank-700'),
+    'approved': ('Утверждено', 'border-emerald-200 bg-emerald-50 text-emerald-800'),
+    'project_created': ('Проект открыт', 'border-sky-200 bg-sky-50 text-sky-800'),
+    'rework': ('На доработке', 'border-amber-200 bg-amber-50 text-amber-900'),
+    'rejected': ('Отклонено', 'border-red-200 bg-red-50 text-red-800'),
+    'closed': ('Закрыто', 'border-slate-200 bg-slate-100 text-slate-600'),
+    'internal_review': ('Внутреннее согласование', 'border-bank-200 bg-bank-50 text-bank-700'),
+    'office_review': ('Проектный офис', 'border-indigo-200 bg-indigo-50 text-indigo-900'),
+    'committee_review': ('Комитет', 'border-violet-200 bg-violet-50 text-violet-900'),
+    'active': ('Активен', 'border-cyan-200 bg-cyan-50 text-cyan-900'),
+    'on_hold': ('Приостановлен', 'border-amber-200 bg-amber-50 text-amber-900'),
+    'closing': ('Подготовка к закрытию', 'border-cyan-200 bg-cyan-50 text-cyan-900'),
+    'pending': ('Ожидает', 'border-slate-200 bg-slate-100 text-slate-700'),
+    'in_review': ('В работе', 'border-sky-200 bg-sky-50 text-sky-900'),
+    'implemented': ('Внедрено', 'border-emerald-200 bg-emerald-50 text-emerald-800'),
+    'open': ('Открыт', 'border-red-200 bg-red-50 text-red-800'),
+    'monitoring': ('На контроле', 'border-amber-200 bg-amber-50 text-amber-900'),
+    'mitigated': ('Меры выполнены', 'border-emerald-200 bg-emerald-50 text-emerald-800'),
+    'planning': ('Планирование', 'border-slate-200 bg-slate-100 text-slate-700'),
+    'completed': ('Исполнено', 'border-emerald-200 bg-emerald-50 text-emerald-800'),
+    'resolved': ('Отработано', 'border-emerald-200 bg-emerald-50 text-emerald-800'),
+    'new': ('Новое', 'border-slate-200 bg-slate-100 text-slate-700'),
+    'overdue': ('Просрочено', 'border-red-200 bg-red-50 text-red-800'),
+    'removed': ('Снято с контроля', 'border-slate-200 bg-slate-100 text-slate-600'),
+    'superseded': ('Заменено', 'border-slate-200 bg-slate-100 text-slate-600'),
+    'archived': ('Архив', 'border-slate-200 bg-slate-100 text-slate-600'),
+    'todo': ('К выполнению', 'border-slate-200 bg-slate-100 text-slate-700'),
+    'in_progress': ('В работе', 'border-sky-200 bg-sky-50 text-sky-900'),
+    'done': ('Готово', 'border-emerald-200 bg-emerald-50 text-emerald-800')
+  } %}
+  {% set pair = map.get(status, (status, 'border-slate-200 bg-slate-100 text-slate-700')) %}
+  <span class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold {{ pair[1] }}">{{ pair[0] }}</span>
+{%- endmacro %}
+
+{% macro badge_priority(priority) -%}
+  {% set map = {
+    'low': ('Низкий', 'border-slate-200 bg-slate-100 text-slate-700'),
+    'medium': ('Средний', 'border-bank-200 bg-bank-50 text-bank-700'),
+    'high': ('Высокий', 'border-orange-200 bg-orange-50 text-orange-900'),
+    'critical': ('Критический', 'border-red-200 bg-red-50 text-red-800')
+  } %}
+  {% set pair = map.get(priority, (priority, 'border-slate-200 bg-slate-100 text-slate-700')) %}
+  <span class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold {{ pair[1] }}">{{ pair[0] }}</span>
+{%- endmacro %}
+
+{% macro badge_role(role) -%}
+  {% set map = {
+    'project_manager': ('РП', 'border-bank-200 bg-bank-50 text-bank-700'),
+    'it_manager': ('ИТ', 'border-indigo-200 bg-indigo-50 text-indigo-800'),
+    'finance': ('Финансы', 'border-emerald-200 bg-emerald-50 text-emerald-800'),
+    'business': ('Бизнес', 'border-amber-200 bg-amber-50 text-amber-900'),
+    'project_office': ('Проектный офис', 'border-violet-200 bg-violet-50 text-violet-900'),
+    'administrator': ('Админ', 'border-slate-200 bg-slate-100 text-slate-700'),
+    'participant': ('Участник', 'border-sky-200 bg-sky-50 text-sky-800')
+  } %}
+  {% set pair = map.get(role, (role, 'border-slate-200 bg-slate-100 text-slate-700')) %}
+  <span class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold {{ pair[1] }}">{{ pair[0] }}</span>
+{%- endmacro %}
+
+{% macro badge_pill(label, tone='slate') -%}
+  {% set tones = {
+    'slate': 'border-slate-200 bg-slate-100 text-slate-700',
+    'bank': 'border-bank-200 bg-bank-50 text-bank-700',
+    'emerald': 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    'amber': 'border-amber-200 bg-amber-50 text-amber-900',
+    'red': 'border-red-200 bg-red-50 text-red-800',
+    'sky': 'border-sky-200 bg-sky-50 text-sky-800',
+    'violet': 'border-violet-200 bg-violet-50 text-violet-900'
+  } %}
+  <span class="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold {{ tones.get(tone, tones['slate']) }}">{{ label }}</span>
+{%- endmacro %}
+
+{% macro committee_assignment_card(item, compact=false) -%}
+  <article class="rounded-[22px] border px-4 py-4 {% if item.is_overdue %}border-red-200 bg-red-50/45{% else %}border-slate-200 bg-slate-50/85{% endif %}">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <a href="{{ item.detail_url }}" class="font-semibold text-bank-700 hover:text-bank-800">{{ item.title }}</a>
+        <div class="mt-2 flex flex-wrap gap-2">
+          {{ badge_pill(item.status_label, item.status_tone) }}
+          {{ badge_priority(item.priority) }}
+          {% if item.assignee_role %}{{ badge_role(item.assignee_role) }}{% endif %}
+        </div>
+      </div>
+      <div class="text-right text-xs text-slate-500">
+        <div>Срок</div>
+        <div class="mt-1 font-semibold text-slate-700">{{ item.due_date_label }}</div>
+      </div>
+    </div>
+
+    <div class="mt-3 text-sm text-slate-600">
+      {{ item.assignee_name }}
+      {% if item.project_code %} / {{ item.project_code }}{% endif %}
+      {% if item.initiative_code and not item.project_code %} / {{ item.initiative_code }}{% endif %}
+    </div>
+
+    {% if item.description and not compact %}
+      <div class="mt-3 text-sm leading-6 text-slate-600">{{ item.description }}</div>
+    {% endif %}
+
+    {% if item.resolution_note and not compact %}
+      <div class="mt-3 rounded-[18px] border border-white/70 bg-white/75 px-3 py-3 text-sm leading-6 text-slate-600">
+        {{ item.resolution_note }}
+      </div>
+    {% endif %}
+
+    <div class="mt-4 flex flex-wrap gap-2 text-sm">
+      <a href="{{ item.detail_url }}" class="pb-anchor-link">Карточка поручения</a>
+      {% if item.project_url %}
+        <a href="{{ item.project_url }}" class="pb-anchor-link">Проект</a>
+      {% endif %}
+      {% if item.initiative_url %}
+        <a href="{{ item.initiative_url }}" class="pb-anchor-link">Инициатива</a>
+      {% endif %}
+      {% if item.output_url %}
+        <a href="{{ item.output_url }}" class="pb-anchor-link">{{ item.output_label }}</a>
+      {% endif %}
+      {% if item.decision_url %}
+        <a href="{{ item.decision_url }}" class="pb-anchor-link">{{ item.decision_label }}</a>
+      {% endif %}
+    </div>
+  </article>
+{%- endmacro %}
+
+{% macro document_record_card(document, compact=false) -%}
+  {% set type_labels = {
+    'opening': 'Открытие проекта',
+    'change': 'Запрос на изменение',
+    'closure': 'Закрытие проекта',
+    'board_protocol': 'Протокол КО',
+    'board_decision': 'Решение КО',
+    'assignment_extract': 'Выписка поручения',
+    'budget_material': 'Финансовые материалы',
+    'resource_plan': 'Ресурсный план',
+    'effect_calculation': 'Расчёт эффекта',
+    'payoff_calculation': 'Расчёт окупаемости',
+    'other': 'Прочий документ'
+  } %}
+  <article class="rounded-[22px] border border-slate-200 bg-slate-50/85 px-4 py-4">
+    <div class="flex items-start justify-between gap-4">
+      <div class="min-w-0">
+        {% if document.attachment %}
+          <a href="{{ url_for('main.download_document', document_id=document.attachment.id) }}" class="font-semibold text-bank-700 hover:text-bank-800">{{ document.title }}</a>
+        {% else %}
+          <div class="font-semibold text-slate-950">{{ document.title }}</div>
+        {% endif %}
+        <div class="mt-2 flex flex-wrap gap-2">
+          {{ badge_pill(type_labels.get(document.document_type, document.document_type), 'bank') }}
+          {{ badge_status(document.status) }}
+          {{ badge_pill(document.version or 'v1', 'slate') }}
+        </div>
+      </div>
+      <div class="shrink-0 text-right text-xs text-slate-500">
+        <div>Создан</div>
+        <div class="mt-1 font-semibold text-slate-700">{{ document.created_at.strftime('%d.%m.%Y') if document.created_at else '-' }}</div>
+      </div>
+    </div>
+    {% if not compact %}
+      <div class="mt-3 text-sm text-slate-600">
+        {{ document.created_by or 'system' }}
+        {% if document.output %} / {{ document.output.title }}{% endif %}
+      </div>
+    {% endif %}
+  </article>
+{%- endmacro %}
+
+{% macro remark_card(remark, compact=false) -%}
+  {% set section_labels = {
+    'general': 'Общие материалы',
+    'summary': 'Основные сведения',
+    'finance': 'Финансы',
+    'resources': 'Ресурсы',
+    'risks': 'Риски',
+    'schedule': 'Календарный план',
+    'documents': 'Документы и выходы',
+    'files': 'Файлы',
+    'committee': 'Коллегиальный орган',
+    'closure': 'Закрытие',
+    'change': 'Изменение',
+    'finance': 'Финансы',
+    'business': 'Бизнес',
+    'project_office': 'Проектный офис'
+  } %}
+  <article class="rounded-[22px] border px-4 py-4 {% if remark.status == 'overdue' %}border-red-200 bg-red-50/45{% else %}border-slate-200 bg-slate-50/85{% endif %}">
+    <div class="flex items-start justify-between gap-4">
+      <div class="min-w-0">
+        <div class="font-semibold text-slate-950">{{ section_labels.get(remark.section_key, remark.section_key or 'Раздел') }}</div>
+        <div class="mt-2 flex flex-wrap gap-2">
+          {{ badge_status(remark.status) }}
+          {% if remark.output %}{{ badge_pill(remark.output.title, 'bank') }}{% endif %}
+        </div>
+      </div>
+      <div class="shrink-0 text-right text-xs text-slate-500">
+        <div>Срок</div>
+        <div class="mt-1 font-semibold text-slate-700">{{ remark.due_date or 'не указан' }}</div>
+      </div>
+    </div>
+    <div class="mt-3 text-sm leading-6 text-slate-600">{{ remark.text }}</div>
+    <div class="mt-3 grid gap-2 text-xs text-slate-500 sm:grid-cols-2">
+      <div>Автор: <span class="font-semibold text-slate-700">{{ remark.author.full_name if remark.author else 'не указан' }}</span></div>
+      <div>Ответственный: <span class="font-semibold text-slate-700">{{ remark.assignee.full_name if remark.assignee else 'не назначен' }}</span></div>
+    </div>
+    {% if remark.resolution_comment and not compact %}
+      <div class="mt-3 rounded-[18px] border border-white/70 bg-white/75 px-3 py-3 text-sm leading-6 text-slate-600">
+        {{ remark.resolution_comment }}
+      </div>
+    {% endif %}
+  </article>
+{%- endmacro %}
+
+{% macro remark_form_panel(form, title='Добавить замечание') -%}
+  <section class="pb-panel p-5">
+    <div class="text-sm font-semibold text-slate-950">{{ title }}</div>
+    <form method="post" action="{{ url_for('remarks.create') }}" class="mt-4 grid gap-3">
+      {{ form.hidden_tag() }}
+      <div class="grid md:grid-cols-2 gap-3">
+        {{ form.author_user_id(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+        {{ form.assignee_user_id(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+      </div>
+      <div class="grid md:grid-cols-3 gap-3">
+        {{ form.section_key(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm", placeholder=form.section_key.label.text) }}
+        {{ form.status(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+        {{ form.due_date(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+      </div>
+      {{ form.text(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm min-h-[96px]", placeholder=form.text.label.text) }}
+      {{ form.resolution_comment(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm min-h-[72px]", placeholder=form.resolution_comment.label.text) }}
+      {{ form.submit(class_="pb-button-primary cursor-pointer border-0 w-fit") }}
+    </form>
+  </section>
+{%- endmacro %}
+
+{% macro assistant_entry_card(title, description, actions=(), button_label='Открыть ассистента', action_key=None, note=None) -%}
+  <article class="pb-assistant-entry">
+    <div class="flex items-start gap-3">
+      <span class="pb-assistant-entry-mark">AI</span>
+      <div class="min-w-0">
+        <div class="text-xs font-semibold uppercase tracking-[0.22em] text-bank-700">Ассистент ProBank</div>
+        <h3 class="mt-2 text-lg font-semibold text-slate-950">{{ title }}</h3>
+      </div>
+    </div>
+
+    <p class="mt-3 text-sm leading-6 text-slate-600">{{ description }}</p>
+
+    {% if actions %}
+      <div class="mt-4 flex flex-wrap gap-2">
+        {% for item in actions %}
+          {{ badge_pill(item, 'bank') }}
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if note %}
+      <div class="pb-assistant-entry-note">{{ note }}</div>
+    {% endif %}
+
+    <button
+      type="button"
+      class="pb-assistant-entry-button"
+      data-pb-assistant-open
+      {% if action_key %}data-pb-assistant-action="{{ action_key }}"{% endif %}
+    >
+      {{ button_label }}
+    </button>
+  </article>
+{%- endmacro %}

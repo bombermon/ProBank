@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Аналитика{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<section class="pb-panel pb-analytics-hero mb-5 overflow-hidden">
+  <div class="pb-analytics-hero-grid">
+    <div>
+      <h1 class="text-3xl font-bold text-slate-900">{{ dashboard.summary.title }}</h1>
+      <p class="mt-3 max-w-4xl text-sm leading-7 text-slate-600">{{ dashboard.summary.subtitle }}</p>
+      <p class="mt-4 text-sm font-semibold text-slate-700">{{ dashboard.summary.coverage }}</p>
+      <p class="mt-2 text-sm text-slate-500">{{ dashboard.summary.scope_note }}</p>
+    </div>
+    <div class="pb-analytics-source-card">
+      <div class="text-xs font-semibold uppercase tracking-[0.18em] text-bank-700">Источники среза</div>
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        {% for item in dashboard.data_sources %}
+          <div class="rounded-2xl border border-slate-200 bg-white/80 px-4 py-3">
+            <div class="text-2xl font-bold text-slate-900">{{ item.value }}</div>
+            <div class="mt-1 text-xs text-slate-500">{{ item.label }}</div>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="mt-4">
+        {{ ui.assistant_entry_card(
+          'Управленческий комментарий',
+          'Ассистент объяснит текущий аналитический срез, выделит проблемные проекты, просрочки и критичные риски.',
+          ['Объяснение аналитики'],
+          'Объяснить аналитику',
+          'explain_analytics',
+          'Сценарий учитывает активные фильтры и формирует только черновой комментарий.'
+        ) }}
+      </div>
+    </div>
+  </div>
+
+  {% if dashboard.filters.active_filters %}
+    <div class="mt-6 flex flex-wrap gap-2">
+      {% for item in dashboard.filters.active_filters %}
+        {{ ui.badge_pill(item.label, item.tone) }}
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+
+<section class="pb-panel p-4 mb-5 pb-sticky-tabs">
+  <div class="flex flex-col gap-2 xl:flex-row xl:items-end xl:justify-between">
+    <div>
+      <h2 class="text-xl font-semibold text-slate-900">Фильтры аналитики</h2>
+      <p class="mt-2 text-sm text-slate-500">
+        Период, статусы, подразделение, роль, риск проекта и персональный контур текущего пользователя.
+      </p>
+    </div>
+    <div class="text-xs text-slate-500">
+      {% if dashboard.primary_user_name %}
+        Режим `мои` использует текущего пользователя {{ dashboard.primary_user_name }}.
+      {% endif %}
+    </div>
+  </div>
+
+  <form method="get" action="{{ url_for('main.analytics') }}" class="mt-5">
+    <div class="pb-analytics-filter-grid">
+      <label class="pb-analytics-filter">
+        <span>Период</span>
+        <select name="period" class="pb-analytics-select">
+          {% for item in dashboard.filters.options.periods %}
+            <option value="{{ item.value }}" {% if dashboard.filters.selected.period == item.value %}selected{% endif %}>{{ item.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="pb-analytics-filter">
+        <span>Статус проекта</span>
+        <select name="project_status" class="pb-analytics-select">
+          <option value="all">Все</option>
+          {% for item in dashboard.filters.options.project_statuses %}
+            <option value="{{ item.value }}" {% if dashboard.filters.selected.project_status == item.value %}selected{% endif %}>{{ item.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="pb-analytics-filter">
+        <span>Статус инициативы</span>
+        <select name="initiative_status" class="pb-analytics-select">
+          <option value="all">Все</option>
+          {% for item in dashboard.filters.options.initiative_statuses %}
+            <option value="{{ item.value }}" {% if dashboard.filters.selected.initiative_status == item.value %}selected{% endif %}>{{ item.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="pb-analytics-filter">
+        <span>Подразделение</span>
+        <select name="department" class="pb-analytics-select">
+          <option value="all">Все</option>
+          {% for item in dashboard.filters.options.departments %}
+            <option value="{{ item.value }}" {% if dashboard.filters.selected.department == item.value %}selected{% endif %}>{{ item.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="pb-analytics-filter">
+        <span>Роль</span>
+        <select name="role" class="pb-analytics-select">
+          <option value="all">Все</option>
+          {% for item in dashboard.filters.options.roles %}
+            <option value="{{ item.value }}" {% if dashboard.filters.selected.role == item.value %}selected{% endif %}>{{ item.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="pb-analytics-filter">
+        <span>Риск проекта</span>
+        <select name="risk_level" class="pb-analytics-select">
+          <option value="all">Все</option>
+          {% for item in dashboard.filters.options.risk_levels %}
+            <option value="{{ item.value }}" {% if dashboard.filters.selected.risk_level == item.value %}selected{% endif %}>{{ item.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="pb-analytics-filter">
+        <span>Контур</span>
+        <select name="scope" class="pb-analytics-select">
+          {% for item in dashboard.filters.options.scopes %}
+            <option value="{{ item.value }}" {% if dashboard.filters.selected.scope == item.value %}selected{% endif %}>{{ item.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <div class="mt-4 flex flex-wrap gap-3">
+      <button type="submit" class="pb-button-primary">Применить фильтры</button>
+      <a href="{{ url_for('main.analytics') }}" class="pb-button-secondary">Сбросить</a>
+    </div>
+  </form>
+</section>
+
+<section class="mb-6">
+  <div class="flex items-end justify-between gap-4 mb-4">
+    <div>
+      <h2 class="text-xl font-semibold text-slate-900">Ключевые показатели портфеля</h2>
+    </div>
+  </div>
+  <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-6">
+    {% for card in dashboard.kpis %}
+      <article class="pb-analytics-kpi" data-tone="{{ card.tone }}">
+        <div class="pb-analytics-kpi-title">{{ card.title }}</div>
+        <div class="mt-2 text-3xl font-bold tracking-tight text-slate-900">{{ card.value }}</div>
+        <div class="mt-2 text-sm leading-6 text-slate-500">{{ card.note }}</div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="mb-6">
+  <div class="flex items-end justify-between gap-4 mb-4">
+    <div>
+      <h2 class="text-xl font-semibold text-slate-900">Портфельная и операционная аналитика</h2>
+    </div>
+  </div>
+  <div class="grid gap-5 xl:grid-cols-2 2xl:grid-cols-3">
+    {% for chart in dashboard.charts %}
+      <article class="pb-panel p-5 pb-analytics-chart {{ chart.span_class }}">
+        <div class="mb-4">
+          <h3 class="text-base font-semibold text-slate-900">{{ chart.title }}</h3>
+          <p class="mt-2 text-sm leading-6 text-slate-500">{{ chart.subtitle }}</p>
+        </div>
+        {% if chart.has_data %}
+          <div class="{{ chart.height_class }}">
+            <canvas id="{{ chart.id }}"></canvas>
+          </div>
+        {% else %}
+          <div class="pb-analytics-empty {{ chart.height_class }}">
+            <div>{{ chart.empty_text }}</div>
+          </div>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="mb-6">
+  <div class="flex items-end justify-between gap-4 mb-4">
+    <div>
+      <h2 class="text-xl font-semibold text-slate-900">Проблемные зоны и контрольные выборки</h2>
+    </div>
+  </div>
+  <div class="grid gap-6 xl:grid-cols-2">
+    {% for section in dashboard.sections %}
+      <article class="pb-panel p-5">
+        <div class="mb-4">
+          <h3 class="text-base font-semibold text-slate-900">{{ section.title }}</h3>
+          <p class="mt-2 text-sm leading-6 text-slate-500">{{ section.note }}</p>
+        </div>
+        {% if section["items"] %}
+          <div class="space-y-3">
+            {% for item in section["items"] %}
+              <article class="pb-analytics-list-item">
+                <div class="flex items-start justify-between gap-4">
+                  <div class="min-w-0">
+                    <a href="{{ item.url }}" class="pb-analytics-item-link">{{ item.title }}</a>
+                    <p class="mt-2 text-sm leading-6 text-slate-600">{{ item.note }}</p>
+                    <p class="mt-2 text-xs uppercase tracking-[0.14em] text-slate-400">{{ item.meta }}</p>
+                  </div>
+                  <div class="shrink-0">
+                    {{ ui.badge_pill(item.badge, item.tone) }}
+                  </div>
+                </div>
+                {% if item.context_url %}
+                  <div class="mt-3">
+                    <a href="{{ item.context_url }}" class="pb-anchor-link">{{ item.context_label }}</a>
+                  </div>
+                {% endif %}
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="pb-analytics-empty h-auto">
+            <div>{{ section.empty_text }}</div>
+          </div>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+  <article class="pb-panel p-5">
+    <h2 class="text-xl font-semibold text-slate-900">Текущие ограничения</h2>
+    <div class="mt-5 space-y-3">
+      {% for item in dashboard.limitations %}
+        <article class="rounded-3xl border border-slate-200 bg-slate-50/80 px-4 py-4">
+          <h3 class="text-sm font-semibold text-slate-900">{{ item.title }}</h3>
+          <p class="mt-2 text-sm leading-6 text-slate-600">{{ item.text }}</p>
+        </article>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="pb-panel p-5">
+    <h2 class="text-xl font-semibold text-slate-900">Модели, задействованные в экране</h2>
+    <div class="mt-5 space-y-3">
+      <div class="rounded-3xl border border-slate-200 bg-white px-4 py-4 text-sm leading-6 text-slate-600">
+        `initiatives`, `projects`, `tasks`, `approvals`, `risks`, `budget lines`, `effect metrics`, `committee decisions`, `committee assignments`, `remarks`, `management outputs`, `document records`, `change requests`, `closures`, `audit logs`, `users`.
+      </div>
+      <div class="rounded-3xl border border-slate-200 bg-slate-50/80 px-4 py-4 text-sm leading-6 text-slate-600">
+        Все KPI, диаграммы и контрольные блоки считаются из текущих записей базы. Для неоднородных числовых эффектов используется безопасный подход без искусственного суммирования.
+      </div>
+    </div>
+  </article>
+</section>
+{% endblock %}
+
+{% block assistant_config %}
+<script>
+  window.probankAssistantConfig = {
+    contextType: 'analytics',
+    contextId: null,
+    title: 'Аналитика проектного портфеля',
+    subtitle: 'Управленческий комментарий по KPI, рискам, просрочкам и проблемным зонам текущего фильтра.',
+    actions: ['explain_analytics'],
+    draftTargets: {}
+  };
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const charts = {{ dashboard.charts | tojson }};
+
+  charts.forEach((chart) => {
+    if (!chart.has_data) return;
+    const element = document.getElementById(chart.id);
+    if (!element) return;
+    new Chart(element, chart.config);
+  });
+</script>
+{% endblock %}

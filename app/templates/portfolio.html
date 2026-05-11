@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_priority, badge_status %}
+{% block title %}Мой портфель{% endblock %}
+{% block content %}
+<div class="pb-compact-hero mb-5">
+  <div>
+    <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-slate-950">Мой портфель</h1>
+    <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
+      Персональный срез инициатив и проектов для {{ current_employee.full_name if current_employee else 'текущего пользователя' }}.
+    </p>
+  </div>
+  <a href="{{ url_for('initiatives.new') }}" class="pb-button-primary">Создать инициативу</a>
+</div>
+
+<section class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-5">
+  <div class="pb-panel pb-compact-kpi">
+    <div class="text-xs uppercase tracking-wide text-slate-500">Инициативы</div>
+    <div class="mt-1 text-2xl font-bold text-slate-950">{{ portfolio_stats.initiatives_total }}</div>
+  </div>
+  <div class="pb-panel pb-compact-kpi">
+    <div class="text-xs uppercase tracking-wide text-slate-500">Утверждено</div>
+    <div class="mt-1 text-2xl font-bold text-slate-950">{{ portfolio_stats.initiatives_approved }}</div>
+  </div>
+  <div class="pb-panel pb-compact-kpi">
+    <div class="text-xs uppercase tracking-wide text-slate-500">Проекты</div>
+    <div class="mt-1 text-2xl font-bold text-slate-950">{{ portfolio_stats.projects_total }}</div>
+  </div>
+  <div class="pb-panel pb-compact-kpi">
+    <div class="text-xs uppercase tracking-wide text-slate-500">Активный контур</div>
+    <div class="mt-1 text-2xl font-bold text-slate-950">{{ portfolio_stats.projects_active }}</div>
+  </div>
+</section>
+
+<section class="pb-panel p-3 mb-5 pb-sticky-tabs">
+  <div class="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+    <div class="flex flex-wrap gap-2">
+      <a href="{{ url_for('main.portfolio', view='initiatives', scope=scope) }}" class="pb-segment {% if view == 'initiatives' %}is-active{% endif %}">Инициативы</a>
+      <a href="{{ url_for('main.portfolio', view='projects', scope=scope) }}" class="pb-segment {% if view == 'projects' %}is-active{% endif %}">Проекты</a>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="{{ url_for('main.portfolio', view=view, scope='mine') }}" class="pb-segment {% if scope == 'mine' %}is-active{% endif %}">Мои</a>
+      <a href="{{ url_for('main.portfolio', view=view, scope='all') }}" class="pb-segment {% if scope == 'all' %}is-active{% endif %}">Все доступные</a>
+    </div>
+  </div>
+</section>
+
+{% if view == 'initiatives' %}
+  <section class="grid xl:grid-cols-2 gap-5">
+    {% for initiative in initiatives %}
+      <a href="{{ url_for('initiatives.detail', initiative_id=initiative.id) }}" class="pb-entity-card pb-entity-card-compact">
+        <div class="flex items-start justify-between gap-4">
+          <div class="min-w-0">
+            <div class="font-mono text-xs font-semibold uppercase tracking-wide text-bank-700">{{ initiative.code }}</div>
+            <h2 class="mt-1 text-lg font-semibold text-slate-950">{{ initiative.name }}</h2>
+          </div>
+          {{ badge_status(initiative.status) }}
+        </div>
+
+        <p class="mt-3 text-sm leading-6 text-slate-600">
+          {{ initiative.description[:130] ~ ('...' if initiative.description and initiative.description|length > 130 else '') if initiative.description else 'Описание инициативы пока не заполнено.' }}
+        </p>
+
+        <div class="mt-3 flex flex-wrap gap-2">
+          {{ badge_priority(initiative.priority) }}
+          <span class="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600">
+            {{ initiative.expected_budget }} {{ initiative.currency }}
+          </span>
+          {% if initiative.projects %}
+            <span class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+              Связанный проект: {{ initiative.projects[0].code }}
+            </span>
+          {% else %}
+            <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
+              Проект пока не открыт
+            </span>
+          {% endif %}
+        </div>
+
+        <div class="mt-3 grid sm:grid-cols-2 gap-2 text-sm">
+          <div class="pb-compact-note">
+            <div class="text-xs uppercase tracking-wide text-slate-500">Бизнес-владелец</div>
+            <div class="mt-1 font-semibold text-slate-950">{{ initiative.business_owner or 'Будет уточнен' }}</div>
+          </div>
+          <div class="pb-compact-note">
+            <div class="text-xs uppercase tracking-wide text-slate-500">Плановый срок</div>
+            <div class="mt-1 font-semibold text-slate-950">{{ initiative.target_start_date or '-' }} -> {{ initiative.target_end_date or '-' }}</div>
+          </div>
+        </div>
+      </a>
+    {% else %}
+      <div class="xl:col-span-2 pb-empty-state">В выбранном портфельном срезе инициатив нет.</div>
+    {% endfor %}
+  </section>
+{% else %}
+  <section class="grid xl:grid-cols-2 gap-5">
+    {% for project in projects %}
+      <a href="{{ url_for('projects.detail', project_id=project.id) }}" class="pb-entity-card pb-entity-card-compact">
+        <div class="flex items-start justify-between gap-4">
+          <div class="min-w-0">
+            <div class="font-mono text-xs font-semibold uppercase tracking-wide text-bank-700">{{ project.code }}</div>
+            <h2 class="mt-1 text-lg font-semibold text-slate-950">{{ project.name }}</h2>
+          </div>
+          {{ badge_status(project.status) }}
+        </div>
+
+        <p class="mt-3 text-sm leading-6 text-slate-600">
+          {{ project.description[:130] ~ ('...' if project.description and project.description|length > 130 else '') if project.description else 'Описание проекта пока не заполнено.' }}
+        </p>
+
+        <div class="mt-3 flex flex-wrap gap-2">
+          <span class="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600">
+            {{ project.budget_amount }} {{ project.currency }}
+          </span>
+          <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
+            Риск: {{ project.risk_level }}
+          </span>
+          {% if project.initiative %}
+            <span class="inline-flex items-center rounded-full border border-bank-200 bg-bank-50 px-3 py-1 text-xs font-semibold text-bank-700">
+              Основание: {{ project.initiative.code }}
+            </span>
+          {% else %}
+            <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600">
+              Инициатива не указана
+            </span>
+          {% endif %}
+        </div>
+
+        <div class="mt-3 grid sm:grid-cols-2 gap-2 text-sm">
+          <div class="pb-compact-note">
+            <div class="text-xs uppercase tracking-wide text-slate-500">Подразделение</div>
+            <div class="mt-1 font-semibold text-slate-950">{{ project.department or 'Будет уточнено' }}</div>
+          </div>
+          <div class="pb-compact-note">
+            <div class="text-xs uppercase tracking-wide text-slate-500">Период</div>
+            <div class="mt-1 font-semibold text-slate-950">{{ project.start_date or '-' }} -> {{ project.end_date or '-' }}</div>
+          </div>
+        </div>
+      </a>
+    {% else %}
+      <div class="xl:col-span-2 pb-empty-state">В выбранном портфельном срезе проектов нет.</div>
+    {% endfor %}
+  </section>
+{% endif %}
+
+<section class="pb-panel p-4 mt-5">
+  <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+    <div>
+      <div class="text-sm font-semibold text-slate-950">Служебные реестры</div>
+      <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
+        Исторические разделы системы сохранены и доступны без изменений маршрутов. Их можно использовать как технические входы до полной переработки карточек инициатив и проектов.
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="{{ url_for('initiatives.list_initiatives') }}" class="pb-mobile-subnav">Реестр инициатив</a>
+      <a href="{{ url_for('projects.list_projects') }}" class="pb-mobile-subnav">Реестр проектов</a>
+      <a href="{{ url_for('changes.list_changes') }}" class="pb-mobile-subnav">Изменения</a>
+      <a href="{{ url_for('closures.list_closures') }}" class="pb-mobile-subnav">Закрытие</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

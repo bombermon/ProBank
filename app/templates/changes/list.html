@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge_status %}
+{% block title %}Изменения{% endblock %}
+{% block content %}
+<div class="mb-8">
+  <h1 class="text-3xl font-bold text-slate-900">Запросы на изменение</h1>
+  <p class="text-slate-600 mt-2 max-w-3xl">Изменения оформляются отдельно от основной карточки проекта, поэтому история параметров остается прозрачной и пригодной для аудита.</p>
+</div>
+
+<div class="rounded-3xl bg-white border border-slate-200 shadow-soft overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="bg-slate-50 text-slate-500 text-left">
+        <tr>
+          <th class="px-6 py-3 font-medium">Код</th>
+          <th class="px-6 py-3 font-medium">Изменение</th>
+          <th class="px-6 py-3 font-medium">Проект</th>
+          <th class="px-6 py-3 font-medium">Бюджет</th>
+          <th class="px-6 py-3 font-medium">Статус</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for change_request in change_requests %}
+        <tr class="hover:bg-slate-50">
+          <td class="px-6 py-3"><a href="{{ url_for('changes.detail', change_id=change_request.id) }}" class="font-mono font-semibold text-bank-600">{{ change_request.code }}</a></td>
+          <td class="px-6 py-3">
+            <div class="font-medium text-slate-900">{{ change_request.title }}</div>
+            <div class="text-xs text-slate-500 mt-1">{{ change_request.description or "Без обоснования" }}</div>
+          </td>
+          <td class="px-6 py-3 text-slate-700">{{ change_request.project.code }}</td>
+          <td class="px-6 py-3 text-slate-700">{{ change_request.old_budget_amount }} -> {{ change_request.new_budget_amount }}</td>
+          <td class="px-6 py-3">{{ badge_status(change_request.status) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="px-6 py-12 text-center text-slate-500">Изменения пока не зарегистрированы.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% from "_macros.html" import assistant_entry_card, badge_pill, badge_status, committee_assignment_card, document_record_card, remark_card, remark_form_panel %}
+{% block title %}{{ project.code }} - {{ output_title }}{% endblock %}
+{% block content %}
+<section class="pb-panel overflow-hidden mb-5">
+  <div class="grid xl:grid-cols-[1.15fr,0.85fr] gap-0">
+    <div class="px-5 py-5 md:px-7 md:py-6">
+      <div class="font-mono text-xs font-semibold uppercase tracking-wide text-bank-700">{{ project.code }}</div>
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <h1 class="text-3xl md:text-4xl font-bold tracking-tight text-slate-950">{{ output_title }}</h1>
+        {{ badge_pill(output_status.label, output_status.tone) }}
+      </div>
+      <p class="mt-3 max-w-3xl text-sm leading-6 text-slate-600">{{ output_note }}</p>
+      <div class="mt-5 flex flex-wrap gap-3">
+        <a href="{{ url_for('projects.detail', project_id=project.id, tab='documents') }}" class="pb-button-secondary">Назад к проекту</a>
+        <a href="{{ url_for('projects.download_passport', project_id=project.id) }}" class="pb-button-primary">Скачать паспорт</a>
+      </div>
+    </div>
+    <div class="border-t xl:border-t-0 xl:border-l border-bank-100 bg-bank-50/65 px-5 py-5 md:px-7 md:py-6">
+      <div class="text-sm font-semibold text-bank-900">Контекст выхода</div>
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <div class="rounded-2xl border border-white/70 bg-white/90 px-4 py-4">
+          <div class="text-xs uppercase tracking-wide text-slate-500">Проект</div>
+          <div class="mt-2 text-lg font-bold text-slate-950">{{ project.name }}</div>
+        </div>
+        <div class="rounded-2xl border border-white/70 bg-white/90 px-4 py-4">
+          <div class="text-xs uppercase tracking-wide text-slate-500">Статус проекта</div>
+          <div class="mt-2 text-lg font-bold text-slate-950">{{ project.status }}</div>
+        </div>
+      </div>
+      <div class="mt-4">
+        {{ assistant_entry_card(
+          'Помощник по выходу',
+          'Формирует сводку по материалам открытия проекта и предлагает черновик поручений коллегиального органа без автосохранения.',
+          ['Сводка по выходу', 'Замечания', 'Черновик поручений'],
+          'Открыть ассистента',
+          'output_summary',
+          'Ассистент использует только локальный AI-контур и текущие данные карточки.'
+        ) }}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="grid xl:grid-cols-[1.05fr,0.95fr] gap-5 mb-5">
+  <section class="space-y-6">
+    <div class="pb-panel overflow-hidden">
+      <div class="px-6 py-5 border-b border-slate-100">
+        <div class="text-sm font-semibold text-slate-950">Решения по данному выходу</div>
+      </div>
+      <div class="divide-y divide-slate-100">
+        {% for decision in output_decisions %}
+          <div class="px-6 py-5">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="font-semibold text-slate-950">{{ decision.committee_name or "Коллегиальный орган" }}</div>
+                <div class="mt-1 text-xs text-slate-500">{{ decision.protocol_number or "без номера" }}{% if decision.meeting_date %} / {{ decision.meeting_date }}{% endif %}</div>
+              </div>
+              {{ badge_status(decision.status) }}
+            </div>
+            <div class="mt-3 text-sm leading-6 text-slate-600">{{ decision.summary or "Описание решения не заполнено." }}</div>
+          </div>
+        {% else %}
+          <div class="px-6 py-8">
+            <div class="pb-empty-state">Решения по выходу пока не зафиксированы.</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="pb-panel p-6">
+      <div class="flex items-center justify-between gap-3">
+        <div class="text-sm font-semibold text-slate-950">Поручения по данному выходу</div>
+        {% if output_assignment_create_url %}
+          <a href="{{ output_assignment_create_url }}" class="pb-anchor-link">Новое поручение</a>
+        {% endif %}
+      </div>
+      <div class="mt-4 space-y-3">
+        {% for item in output_assignments %}
+          {{ committee_assignment_card(item, compact=true) }}
+        {% else %}
+          <div class="pb-note-muted text-sm text-slate-600">Поручений по выходу пока нет.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="pb-panel p-6">
+      <div class="text-sm font-semibold text-slate-950">Файлы выхода</div>
+      <form method="post" action="{{ upload_url }}" enctype="multipart/form-data" class="grid lg:grid-cols-[1fr,auto] gap-3 mt-4">
+        {{ upload_form.hidden_tag() }}
+        {% if upload_group %}<input type="hidden" name="group_key" value="{{ upload_group }}">{% endif %}
+        <input type="hidden" name="document_type" value="opening">
+        <input type="hidden" name="status" value="draft">
+        <input type="hidden" name="version" value="v1">
+        <input type="hidden" name="related_output_type" value="opening">
+        <input type="hidden" name="related_output_id" value="{{ project.id }}">
+        {{ upload_form.file(class_="w-full rounded-[18px] border border-slate-200 bg-white px-4 py-3 text-sm") }}
+        {{ upload_form.submit(class_="rounded-[18px] bg-slate-950 hover:bg-slate-900 text-white font-semibold px-5 py-3 cursor-pointer") }}
+      </form>
+      <div class="mt-4 space-y-3">
+        {% for document in documents %}
+          {{ document_record_card(document) }}
+        {% else %}
+          <div class="pb-note-muted text-sm text-slate-600">Файлы по выходу пока не загружены.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="pb-panel p-6">
+      <div class="text-sm font-semibold text-slate-950">Замечания по выходу</div>
+      <div class="mt-4 space-y-3">
+        {% for remark in remarks %}
+          {{ remark_card(remark, compact=true) }}
+        {% else %}
+          <div class="pb-note-muted text-sm text-slate-600">Замечаний по выходу пока нет.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <aside class="space-y-6">
+    {{ remark_form_panel(remark_form, 'Новое замечание по выходу') }}
+
+    <div class="pb-panel p-6">
+      <div class="text-sm font-semibold text-slate-950">Решения по проекту</div>
+      <div class="mt-4 space-y-3">
+        {% for decision in project_decisions %}
+          <div class="pb-note">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="font-semibold text-slate-950">{{ decision.committee_name or "Коллегиальный орган" }}</div>
+                <div class="mt-1 text-xs text-slate-500">{{ decision.protocol_number or "без номера" }}{% if decision.meeting_date %} / {{ decision.meeting_date }}{% endif %}</div>
+              </div>
+              {{ badge_status(decision.status) }}
+            </div>
+            <div class="mt-2 text-sm leading-6 text-slate-600">{{ decision.summary or "Описание решения не заполнено." }}</div>
+          </div>
+        {% else %}
+          <div class="pb-note-muted text-sm text-slate-600">Решений по проекту пока нет.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="pb-panel p-6">
+      <div class="flex items-center justify-between gap-3">
+        <div class="text-sm font-semibold text-slate-950">Поручения по проекту</div>
+        {% if project_assignment_create_url %}
+          <a href="{{ project_assignment_create_url }}" class="pb-anchor-link">Новое поручение</a>
+        {% endif %}
+      </div>
+      <div class="mt-4 space-y-3">
+        {% for item in project_assignments %}
+          {{ committee_assignment_card(item, compact=true) }}
+        {% else %}
+          <div class="pb-note-muted text-sm text-slate-600">По проекту пока нет поручений.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="pb-panel p-6">
+      <div class="text-sm font-semibold text-slate-950">История изменений</div>
+      <div class="mt-4 space-y-3">
+        {% for entry in audit_entries %}
+          <div class="rounded-[20px] border border-slate-200 bg-slate-50/80 px-4 py-3">
+            <div class="text-sm font-semibold text-slate-950">{{ entry.action }}</div>
+            <div class="text-xs text-slate-500 mt-1">{{ entry.created_at.strftime('%d.%m.%Y %H:%M') }}</div>
+            {% if entry.details %}<div class="text-xs text-slate-500 mt-2 leading-5">{{ entry.details }}</div>{% endif %}
+          </div>
+        {% else %}
+          <div class="pb-note-muted text-sm text-slate-600">Записей аудита пока нет.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </aside>
+</section>
+{% endblock %}
+
+{% block assistant_config %}
+<script>
+  window.probankAssistantConfig = {
+    contextType: 'project_output',
+    contextId: {{ project.id }},
+    title: {{ ('Открытие проекта ' ~ project.code) | tojson }},
+    subtitle: 'Резюме материалов, решений и поручений по выходу на открытие проекта.',
+    actions: ['output_summary', 'structure_remarks', 'draft_assignments'],
+    draftTargets: {}
+  };
+</script>
+{% endblock %}

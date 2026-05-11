@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Паспорт проекта {{ passport.project.code }}</title>
+  <style>
+    :root {
+      --bank: #0c4da2;
+      --bank-soft: #e8f0fc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #dbe4f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f8fafc;
+      color: var(--text);
+      font-family: Arial, Calibri, sans-serif;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .page {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      background: #fff;
+      padding: 16mm;
+    }
+    .cover {
+      margin: -16mm -16mm 10mm;
+      padding: 18mm 16mm;
+      background: linear-gradient(135deg, #073a7d, #0c6ad8);
+      color: #fff;
+    }
+    .eyebrow {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 8mm 0 3mm;
+      font-size: 30px;
+      line-height: 1.1;
+    }
+    .subtitle {
+      max-width: 165mm;
+      color: #dbeafe;
+      font-size: 14px;
+    }
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3mm;
+      margin-top: 8mm;
+    }
+    .meta-card {
+      border: 1px solid rgba(255,255,255,.35);
+      border-radius: 5mm;
+      padding: 4mm;
+      background: rgba(255,255,255,.12);
+    }
+    .meta-card span {
+      display: block;
+      color: #bfdbfe;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+    .meta-card strong {
+      display: block;
+      margin-top: 2mm;
+      font-size: 12px;
+    }
+    h2 {
+      margin: 8mm 0 3mm;
+      padding: 3mm 4mm;
+      break-after: avoid;
+      border-radius: 3mm;
+      background: var(--bank-soft);
+      color: var(--bank);
+      font-size: 15px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 4mm;
+      page-break-inside: auto;
+    }
+    tr { page-break-inside: avoid; }
+    th {
+      background: var(--bank);
+      color: #fff;
+      font-size: 10px;
+      text-align: left;
+      padding: 2.4mm;
+      border: 1px solid var(--bank);
+    }
+    td {
+      vertical-align: top;
+      padding: 2.4mm;
+      border: 1px solid var(--line);
+      font-size: 10.5px;
+    }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .empty {
+      padding: 4mm;
+      border: 1px dashed var(--line);
+      border-radius: 4mm;
+      color: var(--muted);
+    }
+    .print-actions {
+      max-width: 210mm;
+      margin: 5mm auto;
+      text-align: right;
+    }
+    .print-actions button {
+      border: 0;
+      border-radius: 999px;
+      background: var(--bank);
+      color: #fff;
+      padding: 10px 16px;
+      font-weight: 700;
+    }
+    @page { size: A4; margin: 12mm; }
+    @media print {
+      body { background: #fff; }
+      .page { width: auto; min-height: auto; padding: 0; }
+      .cover { margin: -12mm -12mm 8mm; }
+      .print-actions { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-actions">
+    <button onclick="window.print()">Печать / сохранить как PDF</button>
+  </div>
+  <main class="page">
+    <section class="cover">
+      <div class="eyebrow">ProBank</div>
+      <h1>Паспорт проекта</h1>
+      <div class="subtitle">{{ passport.project.code }} / {{ passport.project.name }}</div>
+      <div class="meta">
+        <div class="meta-card"><span>Дата</span><strong>{{ passport.generated_at.strftime('%d.%m.%Y %H:%M') }}</strong></div>
+        <div class="meta-card"><span>Версия</span><strong>{{ passport.version.label }}</strong></div>
+        <div class="meta-card"><span>Статус</span><strong>{{ passport.snapshot.status }}</strong></div>
+        <div class="meta-card"><span>Подразделение</span><strong>{{ passport.project.department or 'не указано' }}</strong></div>
+      </div>
+    </section>
+
+    {% macro render_table(title, headers, rows) %}
+      <section>
+        <h2>{{ title }}</h2>
+        {% if rows %}
+          <table>
+            <thead>
+              <tr>
+                {% for header in headers %}<th>{{ header }}</th>{% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in rows %}
+                <tr>
+                  {% for cell in row %}<td>{{ cell }}</td>{% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <div class="empty">Данные по разделу отсутствуют или пока не ведутся в текущей модели.</div>
+        {% endif %}
+      </section>
+    {% endmacro %}
+
+    {{ render_table('1. Основные сведения', ['Параметр', 'Значение'], passport.snapshot.rows) }}
+    {{ render_table('2. Роли участников', ['Роль', 'Сотрудник / значение', 'Источник'], passport.roles) }}
+    {{ render_table('3. Ключевые участники', ['Сотрудник', 'Роль', 'Контекст'], passport.participants) }}
+    {{ render_table('4. ИС в периметре проекта', ['Блок', 'Сведения'], passport.systems) }}
+    {{ render_table('5. ИТ-инфраструктура', ['Блок', 'Сведения'], passport.infrastructure) }}
+    {{ render_table('6. Закупки', ['Блок', 'Сведения'], passport.procurement) }}
+    {{ render_table('7. Календарный план', ['Ключ', 'Задача', 'Ответственный', 'Срок', 'Статус'], passport.tasks) }}
+    {{ render_table('8. Ресурсы', ['Год', 'Роль / команда', 'Трудозатраты', 'Оценка затрат'], passport.resources) }}
+    {{ render_table('9. Риски', ['Риск', 'Критичность', 'Статус', 'Меры реагирования'], passport.risks) }}
+    {{ render_table('10. Финансы и эффект', ['Показатель', 'Значение', 'Комментарий'], passport.finance) }}
+    {{ render_table('11. Документы и выходы', ['Выход', 'Тип', 'Статус', 'Документы'], passport.outputs) }}
+    {{ render_table('12. Документы', ['Документ', 'Тип', 'Версия', 'Статус'], passport.documents) }}
+    {{ render_table('13. Решения коллегиального органа', ['Контекст', 'Коллегиальный орган', 'Дата', 'Решение'], passport.decisions) }}
+    {{ render_table('14. Поручения коллегиального органа', ['Поручение', 'Ответственный', 'Срок', 'Статус'], passport.assignments) }}
+    {{ render_table('15. Замечания', ['Раздел', 'Замечание', 'Ответственный', 'Статус'], passport.remarks) }}
+    {{ render_table('16. История изменений', ['Дата', 'Событие', 'Детали'], passport.history) }}
+  </main>
+</body>
+</html>
